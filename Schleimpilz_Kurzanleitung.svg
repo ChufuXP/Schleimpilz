@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="2330" viewBox="0 0 1080 2330" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <polygon id="hex" points="0,-26 22.5,-13 22.5,13 0,26 -22.5,13 -22.5,-13"/>
+  </defs>
+  <rect width="1080" height="2330" fill="#14161a"/>
+
+  <!-- Kopf -->
+  <g transform="translate(110,120)">
+    <use href="#hex" fill="#ffd21a"/>
+    <use href="#hex" x="45" fill="#e0c060"/>
+    <use href="#hex" x="22.5" y="39" fill="#b0a060"/>
+    <use href="#hex" x="-22.5" y="39" fill="#ffd21a" stroke="#e8b33a" stroke-width="5"/>
+  </g>
+  <text x="200" y="128" fill="#e4e6ea" font-size="64" font-weight="700">Schleimpilz</text>
+  <text x="202" y="178" fill="#9aa1ad" font-size="34">Kurzanleitung für Tester</text>
+
+  <!-- Ziel -->
+  <rect x="60" y="230" width="960" height="250" rx="22" fill="#1d2026" stroke="#2c313a" stroke-width="2"/>
+  <text x="100" y="292" fill="#e8b33a" font-size="36" font-weight="700">ZIEL</text>
+  <text fill="#e4e6ea" font-size="32">
+    <tspan x="100" y="345">Du lenkst einen Schleimpilz durch ein Labyrinth im Nebel.</tspan>
+    <tspan x="100" y="390">Er frisst Nahrung und schickt die Energie zur <tspan fill="#ffd21a" font-weight="700">Basis</tspan>.</tspan>
+    <tspan x="100" y="435">Basis bis zum Sporenziel füllen → <tspan font-weight="700">„Sporen bilden“</tspan> tippen.</tspan>
+  </text>
+
+  <!-- Start -->
+  <text x="60" y="545" fill="#9aa1ad" font-size="30" font-weight="700" letter-spacing="2">START</text>
+  <text x="60" y="595" fill="#e4e6ea" font-size="32"><tspan font-weight="700">schleimpilz.html</tspan> im Browser öffnen (Handy oder PC).</text>
+
+  <!-- Werkzeuge -->
+  <text x="60" y="675" fill="#9aa1ad" font-size="30" font-weight="700" letter-spacing="2">WERKZEUGE · oben wählen, dann auf die Karte tippen</text>
+
+  <rect x="60" y="700" width="960" height="150" rx="18" fill="#1f4a2e"/>
+  <circle cx="115" cy="775" r="22" fill="none" stroke="#6cdc8c" stroke-width="6"/><circle cx="115" cy="775" r="9" fill="#6cdc8c"/>
+  <text x="165" y="760" fill="#ffffff" font-size="36" font-weight="700">Locken</text>
+  <text x="165" y="808" fill="#d8eedd" font-size="29">Pilz wächst dorthin. Nur 1 Punkt – Tippen verschiebt ihn.</text>
+
+  <rect x="60" y="866" width="960" height="150" rx="18" fill="#4a1f1f"/>
+  <circle cx="115" cy="941" r="24" fill="rgba(224,82,82,.3)" stroke="#e05252" stroke-width="5"/>
+  <path d="M104 930 L126 952 M126 930 L104 952" stroke="#e05252" stroke-width="5"/>
+  <text x="165" y="926" fill="#ffffff" font-size="36" font-weight="700">Verjagen</text>
+  <text x="165" y="974" fill="#f0d8d8" font-size="29">Pilz zieht sich zurück. Beliebig viele, erneut tippen = weg.</text>
+
+  <rect x="60" y="1032" width="960" height="150" rx="18" fill="#24402a"/>
+  <circle cx="115" cy="1107" r="22" fill="#123018" stroke="#d8ffd8" stroke-width="4"/><path d="M115 1107 L115 1089 A18 18 0 1 1 97 1107 Z" fill="#6cdc6c"/>
+  <text x="165" y="1092" fill="#ffffff" font-size="36" font-weight="700">Happen</text>
+  <text x="165" y="1140" fill="#d8eedd" font-size="29">Legt Nahrung. 3 pro Level – weckt einen erstarrten Pilz.</text>
+
+  <!-- Zeit & Karte -->
+  <text x="60" y="1262" fill="#9aa1ad" font-size="30" font-weight="700" letter-spacing="2">ZEIT &amp; KARTE</text>
+  <text fill="#e4e6ea" font-size="32">
+    <tspan x="60" y="1312"><tspan font-weight="700">Warten</tspan> = 1 Runde · <tspan font-weight="700">Play/Pause</tspan> = läuft automatisch</tspan>
+    <tspan x="60" y="1360">Ziehen = verschieben · zwei Finger = zoomen</tspan>
+    <tspan x="60" y="1408"><tspan font-weight="700">Info</tspan> = Details und Levelauswahl (9 Level)</tspan>
+  </text>
+
+  <!-- Farben -->
+  <text x="60" y="1488" fill="#9aa1ad" font-size="30" font-weight="700" letter-spacing="2">FARBEN</text>
+  <g font-size="30" fill="#e4e6ea">
+    <use href="#hex" x="90" y="1545" fill="#ffd21a"/><text x="135" y="1556">Pilz – kräftiger = dickere Ader</text>
+    <circle cx="90" cy="1620" r="20" fill="#6cdc6c" stroke="#d8ffd8" stroke-width="3"/><text x="135" y="1631">Nahrung – Füllung = Rest</text>
+    <use href="#hex" x="90" y="1695" fill="#3f6b4c"/><text x="135" y="1706">Geruch – Nahrung nah</text>
+    <use href="#hex" x="620" y="1545" fill="#b04848"/><text x="665" y="1556">Gefahr – kostet Energie</text>
+    <use href="#hex" x="620" y="1620" fill="#6a6aa0"/><text x="665" y="1631">Spur – nur per Locken</text>
+    <use href="#hex" x="620" y="1695" fill="#22252b" stroke="#3a3f49" stroke-width="2"/><text x="665" y="1706">Nebel – unerforscht</text>
+  </g>
+
+  <!-- Tipps -->
+  <rect x="60" y="1770" width="960" height="250" rx="22" fill="#1d2026" stroke="#e8b33a" stroke-width="2"/>
+  <text x="100" y="1830" fill="#e8b33a" font-size="36" font-weight="700">TIPPS</text>
+  <text fill="#e4e6ea" font-size="30">
+    <tspan x="100" y="1880">• Ohne Locken wächst er langsam und ziellos – <tspan font-weight="700">lenken!</tspan></tspan>
+    <tspan x="100" y="1925">• Das Ziel schaffst du nur mit dem <tspan font-weight="700">großen Vorkommen</tspan>.</tspan>
+    <tspan x="100" y="1970">• Zu großes Netz verhungert. Stirbt die Basis: verloren.</tspan>
+  </text>
+
+  <!-- Feedback -->
+  <text x="60" y="2090" fill="#9aa1ad" font-size="30" font-weight="700" letter-spacing="2">FEEDBACK – bitte kurz beantworten</text>
+  <text fill="#e4e6ea" font-size="29">
+    <tspan x="60" y="2140">1. Welche Level? Geschafft? Wie lange?</tspan>
+    <tspan x="60" y="2182">2. Was war unklar?   3. Wie fühlt sich das Lenken an?</tspan>
+    <tspan x="60" y="2224">4. Wirkt der Pilz lebendig?   5. Zu leicht / schwer / lang?</tspan>
+    <tspan x="60" y="2266">6. Handy oder PC – Bedienprobleme?   7. Bestes / Schlechtestes?</tspan>
+  </text>
+</svg>
