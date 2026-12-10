@@ -1,6 +1,6 @@
 # Schleimpilz – Konzept v2: Entscheidungen
 
-Stand: 2026-12-10 (2. Fassung, mit C4) · Überarbeitung des Konzepts für den Neubau in Godot
+Stand: 2026-12-10 (3. Fassung, mit C4 und C5) · Überarbeitung des Konzepts für den Neubau in Godot
 
 Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
 
@@ -192,7 +192,7 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 | Nr. | Entscheidung |
 |---|---|
-| F169 | Happen sind **kein Standardwerkzeug** mehr, sondern ein **einmaliger Bonus**, der sich aufbraucht (Herkunft: C6). |
+| F169 | Happen sind **kein Standardwerkzeug** mehr, sondern ein **einmaliger Bonus**, der sich aufbraucht. Sie kommen als Bonus-Fundstücke auf der Karte vor (F125b). |
 
 ### 6.6 Bedienung
 
@@ -203,20 +203,65 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 7. Für später vorgemerkt
+## 7. Rätsel-Elemente (C5)
+
+### 7.1 Steg
+
+| Nr. | Entscheidung |
+|---|---|
+| F123 | Kern einer Brücke ist der **Nahrungsfluss zwischen getrennten Bereichen**; dazu kommen Türen (7.2). |
+| F171 | Ein Steg ist ein **normaler schmaler Gang** ohne neue Regel, z. B. ein dunkler Gang durch helles Gelände. |
+| — | Typischer Ablauf: Der Pilz wächst über den Steg in einen neuen Bereich, ein Anker hält die Verbindung, der Rest sucht weiter und schickt Nahrung hinüber; später zieht der Pilz um. |
+
+### 7.2 Tür und Stromkreis
+
+| Nr. | Entscheidung |
+|---|---|
+| F172 | Eine Tür ist eine Wand, die sich öffnen kann. Sie ist **offen, solange der Pilz zwei Anschlusspunkte A und B durchgehend verbindet** (Stromkreis). |
+| F173 | Wird der Stromkreis unterbrochen, **schließt die Tür sofort** und trennt den Pilz. Abgetrennte Teile leben weiter und können nach erneutem Öffnen wieder angeschlossen werden (F138). Ist der abgetrennte Teil größer, wird er zum Hauptteil (F154). |
+| B4 | Die Biomasse der Felder direkt in der Tür geht an die **Nachbarfelder** über und nicht verloren. |
+
+### 7.3 Schalter
+
+| Nr. | Entscheidung |
+|---|---|
+| F124 | Es gibt **einfache Schalter**, die dauerhaft schalten. Mit der Abschreckwolke hält man den Pilz von falschen Schaltern fern (z. B. „A drücken, B nicht“, Reihenfolgen). |
+| F124c | Ein Schalter löst aus, wenn der Pilz das Feld **berührt und wieder verlassen** hat (hinlocken, wegjagen). |
+| F124b | Schalter öffnen bzw. schließen vorerst **nur Türen**. Das Gelände bleibt fest (F115). |
+
+### 7.4 Gegenstände
+
+| Nr. | Entscheidung |
+|---|---|
+| F125 | Langfristig: **Bonus-Fundstücke** zum Einsammeln; **Schlüssel**, die über Adern ab einer Mindestdicke transportiert werden; **Spezialnahrung**, die kontinuierlich von A nach B geleitet wird, bis ein Bereich gefüllt ist |
+| F125b | In der ersten Version nur **Bonus-Fundstücke** (z. B. Happen) |
+
+### 7.5 Weitere Punkte
+
+| Nr. | Entscheidung |
+|---|---|
+| F126 | Schattenwege sind über das Geländemodell gelöst (dunkle Gänge durch helle Flächen). |
+| F127 | **Alle Level werden generiert**, auch Rätsel-Level, und automatisch auf Lösbarkeit geprüft (vgl. F95.1). Der Test-Spieler muss dafür alle Werkzeuge beherrschen. |
+| F174 | Vor dem Generator gibt es **Test-Level von Hand**, um das Konzept zu prüfen und nachzuschärfen. Sie werden nicht ausgeliefert. Der Generator baut danach darauf auf. |
+
+---
+
+## 8. Für später vorgemerkt
 
 - eigener Gefahrentyp neben Licht (z. B. Gift, Salz) (F113)
 - wanderndes Licht bzw. wandernder Schatten (F115)
 - Tag-Nacht-Wechsel (F115)
 - **Regen:** trockene Felder werden mit der Zeit nass (F157)
-- Gelände durch Schalter änderbar (F115, C5)
+- Gelände durch Schalter änderbar, z. B. **Lichtschalter**, **Wassersprinkler** (F115, F124b)
+- **Schlüssel**, transportiert über Adern ab Mindestdicke (F125)
+- **Spezialnahrung**, als Leitung von A nach B, bis ein Bereich voll ist (F125)
 - Ausnahmen bei der Untergrenze je Rate (F163)
 
 ---
 
-## 8. Offene Punkte
+## 9. Offene Punkte
 
-### 8.1 Zu klären
+### 9.1 Zu klären
 
 | Nr. | Thema |
 |---|---|
@@ -226,13 +271,12 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 | R4 | Hybrid-Darstellung (TileMapLayer plus eigene Ebene für den Pilz) |
 | — | Bezugsgröße für Recycling und Grundverbrauch (je Feld oder je Biomasse) |
 
-### 8.2 Noch nicht besprochen
+### 9.2 Noch nicht besprochen
 
-- **C5** – Rätsel-Elemente (F123–F127)
-- **C6** – Boni und Eigenschaften (F128, F129; F130 ist in C4 geklärt), jetzt auf Basis des Modifikator-Systems; dazu die Herkunft der Happen (F169)
+- **C6** – Boni und Eigenschaften (F128, F129; F130 ist in C4 geklärt), jetzt auf Basis des Modifikator-Systems
 - **C7** – Jones-Modell (F131)
 - **B3** – Freischaltung, Paketgröße, PC, Debug-Menü (F99–F102); Hosting (F98) entfällt mit der PWA
 
-### 8.3 Balance-Werte (per Test zu ermitteln)
+### 9.3 Balance-Werte (per Test zu ermitteln)
 
 Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs
