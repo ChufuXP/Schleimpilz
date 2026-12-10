@@ -1,6 +1,6 @@
 # Schleimpilz – Konzept v2: Entscheidungen
 
-Stand: 2026-12-10 (3. Fassung, mit C4 und C5) · Überarbeitung des Konzepts für den Neubau in Godot
+Stand: 2026-12-10 (4. Fassung, Blöcke C1–C7 vollständig) · Überarbeitung des Konzepts für den Neubau in Godot
 
 Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
 
@@ -143,6 +143,8 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 | nass | F114d | **Bonus auf Transport und Ausbreitung** |
 | normal | — | keine Wirkung |
 
+**Hinweis:** Die Wachstumsrichtung (Meiden von hell, Vorliebe für dunkel, Geruch, Lockwolke) wird seit F179 einheitlich über die Partikelspur umgesetzt (Abschnitt 9). Die Wirkungen bleiben gleich.
+
 ### 5.3 Weitere Regeln
 
 | Nr. | Entscheidung |
@@ -246,7 +248,34 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 8. Für später vorgemerkt
+## 8. Boni und Mutationen (C6)
+
+| Nr. | Entscheidung |
+|---|---|
+| F128 | Sporen kauft man **dauerhafte Boni** in einem **Fähigkeitenbaum**, dargestellt als **genetische Veränderung** (Mutationen). |
+| — | **Einmalige Boni** gibt es nur über **Fundstücke** auf der Karte (z. B. Happen, F125b). |
+| F176 | Jede Mutation bringt Vorteile und **darf auch Nachteile** haben. Die einzelnen Mutationen werden noch ausgearbeitet. |
+| F129 | Mutationen sind **endgültig** und gelten für die ganze Kampagne. |
+| F177 | Jedes Level gibt **nur einmal** Sporen; Wiederholen bringt keine weiteren. Die Gesamtzahl der Sporen ist damit begrenzt; Sternschwellen und Mutationspreise müssen das berücksichtigen. |
+| F130 | Schaltbare Eigenschaft: Expansionsdrang (Abschnitt 6.4) |
+
+---
+
+## 9. Partikelmodell (C7, Jones)
+
+| Nr. | Entscheidung |
+|---|---|
+| F131 | Das Jones-Modell ist **Teil der Wachstumslogik**, die Felder behalten aber die Kontrolle. Ziel: natürliches Verhalten, aber beherrschbar; das Spiel ist keine Simulation, es hat Einflüsse einer Simulation. |
+| — | **Die Felder sind die Wahrheit:** Wo Pilz ist, wie dick er ist und ob ein Stromkreis geschlossen ist, steht in den Feldern. |
+| — | **Partikel** laufen darunter und hinterlassen eine **Spur**. Wächst der Pilz, wählt er bevorzugt Nachbarfelder mit starker Spur. So entstehen natürliche Netze. |
+| — | Die Partikel dienen **zugleich als Optik**. |
+| F179 | **Alle Richtungseinflüsse laufen über die Spur:** Nahrung, Dunkelheit und Lockwolke **verstärken** sie, Licht und Abschreckwolke **schwächen** sie. Die Stärke jedes Einflusses ist ein Basiswert mit Boni. |
+| — | Ausnahmen bleiben feste Regeln: Ins Trockene wächst der Pilz nur gelockt (F156). Anker halten unabhängig von der Spur (F120). |
+| — | **Technik [V]:** Die Partikel müssen bei gleichem Seed immer gleich laufen (nötig für Generator und Test-Spieler). Deshalb laufen sie auf dem Prozessor mit festem Seed und in begrenzter Zahl (Hunderte bis wenige Tausend). Zusätzliche reine Optik-Partikel sind möglich. Wie viele auf dem Handy flüssig laufen, muss ein Test zeigen. |
+
+---
+
+## 10. Für später vorgemerkt
 
 - eigener Gefahrentyp neben Licht (z. B. Gift, Salz) (F113)
 - wanderndes Licht bzw. wandernder Schatten (F115)
@@ -259,9 +288,9 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 9. Offene Punkte
+## 11. Offene Punkte
 
-### 9.1 Zu klären
+### 11.1 Zu klären
 
 | Nr. | Thema |
 |---|---|
@@ -271,12 +300,11 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 | R4 | Hybrid-Darstellung (TileMapLayer plus eigene Ebene für den Pilz) |
 | — | Bezugsgröße für Recycling und Grundverbrauch (je Feld oder je Biomasse) |
 
-### 9.2 Noch nicht besprochen
+### 11.2 Noch nicht besprochen
 
-- **C6** – Boni und Eigenschaften (F128, F129; F130 ist in C4 geklärt), jetzt auf Basis des Modifikator-Systems
-- **C7** – Jones-Modell (F131)
+- **Mutationen im Einzelnen** (F176)
 - **B3** – Freischaltung, Paketgröße, PC, Debug-Menü (F99–F102); Hosting (F98) entfällt mit der PWA
 
-### 9.3 Balance-Werte (per Test zu ermitteln)
+### 11.3 Balance-Werte (per Test zu ermitteln)
 
-Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs
+Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs · Stärke der Spur-Einflüsse · Zahl der Partikel · Mutationspreise
