@@ -1,6 +1,6 @@
 # Schleimpilz – Konzept v2: Entscheidungen
 
-Stand: 2026-12-10 · Überarbeitung des Konzepts für den Neubau in Godot
+Stand: 2026-12-10 (2. Fassung, mit C4) · Überarbeitung des Konzepts für den Neubau in Godot
 
 Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
 
@@ -22,6 +22,7 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F7 | Die JS-Werkzeuge bleiben als Archiv. Ein neuer Test-Spieler entsteht in GDScript (headless), sobald die neuen Regeln feststehen. |
 | F8 | Der Prototyp kommt nach `prototype/` (noch nicht umgesetzt). |
 | F9 | Die Bildschirmausrichtung wird nach den Mechaniken geklärt. |
+| B1 | Das PWA-Ziel (F94.1) **entfällt**; gebaut wird mit Godot für Android. |
 | R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export |
 
 ---
@@ -55,9 +56,9 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 |---|---|
 | F107, F139 | Gefruchtet wird in einer **Lichtzone** (helle Felder). |
 | F140 | Dazu muss der Pilz dort eine **Mindestmenge Biomasse** sammeln. |
-| F165 | **Fruchtung vorbereiten:** Der Spieler tippt einen Knopf; ab dann ist Licht neutral und Nahrung lockt weniger. Zusätzlich gibt es den **natürlichen Hunger**, der von allein eintritt, wenn der Pilz eine Weile keine Nahrung aufgenommen hat **[V]**. |
+| F165 | **Fruchtung vorbereiten:** Der Spieler tippt einen Knopf; ab dann ist Licht neutral und Nahrung lockt weniger. Zusätzlich gibt es den **natürlichen Hunger**, der von allein eintritt, wenn der Pilz eine Weile keine Nahrung aufgenommen hat (B2). |
 | F166 | „Fruchtung vorbereiten“ ist **endgültig** und nicht rücknehmbar. |
-| — | Der natürliche Hunger endet, sobald der Pilz wieder Nahrung aufnimmt **[V]**. |
+| B3 | Der natürliche Hunger endet, sobald der Pilz wieder Nahrung aufnimmt. „Fruchtung vorbereiten“ bleibt endgültig. |
 | F155 | Bei Hunger bzw. nach dem Vorbereiten wird Licht **neutral** (nicht anziehend). Der Spieler lenkt den Pilz ins Licht und bestimmt so, wann das Level endet. |
 | F164 | Ist genug Biomasse im Licht, wird der Knopf **„Fruchten“** aktiv. Der Spieler löst selbst aus. |
 | F112 | Während der Sporenbildung muss der Spieler die Bedingungen halten (genug Biomasse im Licht). |
@@ -110,6 +111,7 @@ Alle Raten folgen demselben Schema. Es ist ein Kernelement des Spiels (Vorbild: 
 | — | Der **Transport** hängt von der Dicke (Biomasse) ab. Dicke Adern transportieren mehr, verdauen aber nicht mehr. |
 | F158 | Die Ausbreitungsrate ist eine **Höchstgeschwindigkeit**. Fehlt Biomasse, steht die Front still. |
 | — | Quellen der Boni: Gelände (Helligkeit, Feuchte), Boni aus C6, spätere Effekte |
+| C4 | Auch die **Werkzeugwerte** folgen dem Schema: Reichweite, Anzahl und Dauer der Lock- und Abschreckwolke, Anzahl der Anker (siehe Abschnitt 6) |
 
 **Folge für die Oberfläche:** Der Spieler muss sehen können, wie sich eine Rate zusammensetzt, z. B. „Basis 10, dunkel +50 %, Bonus +20 %“, ähnlich den Tooltips in Europa Universalis.
 
@@ -150,7 +152,58 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 6. Für später vorgemerkt
+## 6. Lenkung (C4)
+
+### 6.1 Lockwolke
+
+| Nr. | Entscheidung |
+|---|---|
+| F117 | Reichweite: **Basiswert 6 Felder**, durch Boni erhöhbar |
+| F118 | Die Reichweite wird als **Weg um Wände** gemessen; die Wolke breitet sich wie Geruch nur durch offene Gänge aus (dieselbe Regel wie beim Nahrungsgeruch). Dass sie dabei verborgene Wände verrät, ist gewollt. |
+| F119a | Anzahl: **Basiswert 1**, weitere über Boni |
+| F119b | Die Wolke **verfliegt langsam**; die Dauer ist ein Basiswert mit Boni. |
+| — | Nur Pilzteile in Reichweite nehmen die Wolke wahr und folgen ihr. |
+
+### 6.2 Abschreckwolke (ersetzt Verjagen)
+
+| Nr. | Entscheidung |
+|---|---|
+| F168 | Verjagen wird zur **Abschreckwolke**, dem Gegenstück zur Lockwolke: Ausbreitung durch offene Gänge, verfliegt mit der Zeit. |
+| F168b | **Gleiche Basiswerte wie die Lockwolke:** Reichweite 6, Anzahl 1, gleiche Dauer, jeweils mit Boni |
+| F120a | Anker schützen vor der Abschreckwolke. |
+
+### 6.3 Anker
+
+| Nr. | Entscheidung |
+|---|---|
+| F120a | Ein Anker schützt vor **Abbau, Wandern, Abschrecken und Hunger**. Zweck: Brücken für Rätsel-Level (C5). |
+| F120b | Der Anker hält **sein Feld**. Der Pilz hält **immer eine Verbindung** vom Hauptteil dorthin, lässt sie nicht abreißen und baut sie nicht ab. Die Verbindung darf auf minimale Dicke schrumpfen; ihr Weg ist nicht festgelegt, der Pilz darf weiter wandern. |
+| F120c | Anzahl: **Basiswert 1**, weitere über Boni |
+
+### 6.4 Expansionsdrang
+
+| Nr. | Entscheidung |
+|---|---|
+| F122 | Wie stark sich der Pilz ohne Wolke ausbreitet, stellt der Spieler über die Eigenschaft **Expansionsdrang** ein. |
+| F130a | **3 Stufen** mit Gegenwirkung: niedrig = weniger Ausbreitung ohne Wolke und weniger Grundverbrauch (der Pilz verdickt eher); mittel = neutral; hoch = mehr Ausbreitung und mehr Grundverbrauch. Prozentwerte per Balance |
+| F130b | Nach dem Umschalten wirkt die neue Stufe erst nach einer **Übergangszeit** (z. B. 20 Ticks, Balance-Wert). |
+
+### 6.5 Happen
+
+| Nr. | Entscheidung |
+|---|---|
+| F169 | Happen sind **kein Standardwerkzeug** mehr, sondern ein **einmaliger Bonus**, der sich aufbraucht (Herkunft: C6). |
+
+### 6.6 Bedienung
+
+| Nr. | Entscheidung |
+|---|---|
+| C4.3 | **Setzen** punktgenau |
+| F121 | **Löschen** per Tipp innerhalb einer **Fingerkuppe** (ca. 40 px, Wert anpassbar), unabhängig vom Zoom |
+
+---
+
+## 7. Für später vorgemerkt
 
 - eigener Gefahrentyp neben Licht (z. B. Gift, Salz) (F113)
 - wanderndes Licht bzw. wandernder Schatten (F115)
@@ -161,28 +214,25 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 7. Offene Punkte
+## 8. Offene Punkte
 
-### 7.1 Zu klären
+### 8.1 Zu klären
 
 | Nr. | Thema |
 |---|---|
-| — | Bestätigen: Das PWA-Ziel (F94.1) entfällt durch den Wechsel zu Godot/Android. |
 | F116 | Darstellung von Helligkeit und Feuchte (zusammen mit F6) |
 | F6 | Grafikstil |
 | F9 | Bildschirmausrichtung |
 | R4 | Hybrid-Darstellung (TileMapLayer plus eigene Ebene für den Pilz) |
 | — | Bezugsgröße für Recycling und Grundverbrauch (je Feld oder je Biomasse) |
-| — | Bestätigung der **[V]**-Punkte zum natürlichen Hunger (Auslöser und Ende) |
 
-### 7.2 Noch nicht besprochen
+### 8.2 Noch nicht besprochen
 
-- **C4** – Lenkung neu: Pheromonwolke (F117–F119), Ankern (F120), Setzen und Löschen (F121), Selbstausbreitung (F122)
 - **C5** – Rätsel-Elemente (F123–F127)
-- **C6** – Boni und Eigenschaften (F128–F130), jetzt auf Basis des Modifikator-Systems
+- **C6** – Boni und Eigenschaften (F128, F129; F130 ist in C4 geklärt), jetzt auf Basis des Modifikator-Systems; dazu die Herkunft der Happen (F169)
 - **C7** – Jones-Modell (F131)
-- **B3** – Hosting, Freischaltung, Paketgröße, PC, Debug-Menü (F98–F102); durch Godot/Android teils überholt
+- **B3** – Freischaltung, Paketgröße, PC, Debug-Menü (F99–F102); Hosting (F98) entfällt mit der PWA
 
-### 7.3 Balance-Werte (per Test zu ermitteln)
+### 8.3 Balance-Werte (per Test zu ermitteln)
 
-Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten
+Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs
