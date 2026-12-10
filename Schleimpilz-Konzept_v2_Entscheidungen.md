@@ -1,0 +1,188 @@
+# Schleimpilz – Konzept v2: Entscheidungen
+
+Stand: 2026-12-10 · Überarbeitung des Konzepts für den Neubau in Godot
+
+Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
+
+**Kennzeichnung:** **[V]** = Vorschlag von Claude, nicht ausdrücklich freigegeben.
+
+---
+
+## 1. Projekt und Technik
+
+| Nr. | Entscheidung |
+|---|---|
+| F1 | Kein 1:1-Port des Prototyps. Die HTML-Datei war eine Konzeptprüfung. Erst wird das Konzept überarbeitet, dann wird neu gebaut. |
+| F2 | Engine: **Godot 4**, aktuelle stabile Version (Stand Recherche: 4.7.x), Variante „Standard“ (nicht .NET). Renderer „Compatibility“ **[V]**. Die Einrichtung erfolgt angeleitet, ist aber noch nicht erledigt. |
+| F3 | Sprache: **GDScript** |
+| F4 | Zielplattform: **Android** |
+| R2/R3 | Entwicklungsrechner: Windows. Ein Android-Handy zum Testen ist vorhanden. |
+| F5 | Karte mit **TileMapLayer**. Ob der Pilz eine eigene Zeichenebene bekommt (Hybrid), wird mit dem Grafikstil entschieden (R4). |
+| F6 | **Neuer Grafikstil**, noch offen |
+| F7 | Die JS-Werkzeuge bleiben als Archiv. Ein neuer Test-Spieler entsteht in GDScript (headless), sobald die neuen Regeln feststehen. |
+| F8 | Der Prototyp kommt nach `prototype/` (noch nicht umgesetzt). |
+| F9 | Die Bildschirmausrichtung wird nach den Mechaniken geklärt. |
+| R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export |
+
+---
+
+## 2. Lebenszyklus (C1)
+
+### 2.1 Amöben-Stadium
+
+| Nr. | Entscheidung |
+|---|---|
+| F132 | Kurzes Intro pro Level (unter 1 Minute), danach das Hauptspiel |
+| F103 | Lenkung mit denselben Werkzeugen wie später (Locken, Verjagen) |
+| F104 | Bakterien sind **bewegliche Nahrung**. |
+| F105 | Jede Amöbe passt zu jeder; zwei verschmelzen, sobald sie sich treffen. |
+| F133 | Fressen erhöht die **Startbiomasse** des Plasmodiums. |
+
+### 2.2 Plasmodium-Stadium
+
+| Nr. | Entscheidung |
+|---|---|
+| F106 | **Keine Basis.** Das ganze Netz ist der Organismus. Der Startpunkt ist der Verschmelzungsort. |
+| F136 | Der Nachschub fließt dorthin, wo Bedarf ist (Wachstumsfront, hungrige Felder, Verdickung). |
+| F137 | Adern mit Durchfluss werden nicht abgebaut. |
+| F138, F154 | Zerreißt das Netz, ist der **größte Teil** der Hauptteil. Kleinere Teile wachsen zu ihm zurück. |
+| F134, F143, F149 | **Niederlage:** Stirbt der Hauptteil, ist das Level verloren, auch wenn noch Reste leben. |
+| F135 | Kein Sklerotium-Stadium |
+
+### 2.3 Fruchtkörper-Stadium (Levelende)
+
+| Nr. | Entscheidung |
+|---|---|
+| F107, F139 | Gefruchtet wird in einer **Lichtzone** (helle Felder). |
+| F140 | Dazu muss der Pilz dort eine **Mindestmenge Biomasse** sammeln. |
+| F165 | **Fruchtung vorbereiten:** Der Spieler tippt einen Knopf; ab dann ist Licht neutral und Nahrung lockt weniger. Zusätzlich gibt es den **natürlichen Hunger**, der von allein eintritt, wenn der Pilz eine Weile keine Nahrung aufgenommen hat **[V]**. |
+| F166 | „Fruchtung vorbereiten“ ist **endgültig** und nicht rücknehmbar. |
+| — | Der natürliche Hunger endet, sobald der Pilz wieder Nahrung aufnimmt **[V]**. |
+| F155 | Bei Hunger bzw. nach dem Vorbereiten wird Licht **neutral** (nicht anziehend). Der Spieler lenkt den Pilz ins Licht und bestimmt so, wann das Level endet. |
+| F164 | Ist genug Biomasse im Licht, wird der Knopf **„Fruchten“** aktiv. Der Spieler löst selbst aus. |
+| F112 | Während der Sporenbildung muss der Spieler die Bedingungen halten (genug Biomasse im Licht). |
+| F148 | Die Dauer der Sporenbildung hängt von der Biomasse ab (mehr Biomasse = länger, aber mehr Sporen). |
+
+**Ablauf am Levelende:**
+
+1. „Fruchtung vorbereiten“ tippen (oder natürlicher Hunger)
+2. Pilz ins Licht lenken
+3. Ist genug Biomasse im Licht, wird „Fruchten“ aktiv
+4. „Fruchten“ tippen; Sporenbildung läuft, Bedingungen halten
+
+### 2.4 Sporen und Wertung
+
+| Nr. | Entscheidung |
+|---|---|
+| F141, F144 | Die Zahl der Sporen richtet sich nach der **Biomasse in der Lichtzone**. |
+| F142 | Unter einer Mindestmenge an Sporen gilt das Level als nicht geschafft. |
+| F145 | **3 Sterne.** Die Schwellen werden per Balance-Test ermittelt. |
+| F108 | Sporen sind **Wertung** (Sterne) und **Währung für Boni** (C6). |
+
+---
+
+## 3. Nahrung und Ressourcen (C2)
+
+| Nr. | Entscheidung |
+|---|---|
+| — | Werte je Feld: **Nahrung (N)**, **Energie (E)**, **Biomasse (B)** |
+| F109 | Verdaut wird in **jedem Pilzfeld**, das Nahrung trägt. |
+| F110, F150 | **Nur Nahrung fließt** durch das Netz. Energie bleibt im Feld, in dem sie entsteht. |
+| F150 | **Recycling** wandelt Biomasse in **Nahrung** zurück. So kann auch abgebautes Material wandern. Es gibt nur einen Strom. |
+| F146 | Recycling hat einen festen Verlust (z. B. 1 B → 0,8 N; Wert per Balance). |
+| — | Kette: **N → E → B → (Recycling) → N** |
+| F147 | Nahrungsarten: **feste Vorkommen** und **bewegliche Bakterien** |
+| F151 | Ein Bakterium wird gefressen, wenn es **rundherum von Pilz umgeben** ist. |
+| F158 | Jedes **neue Feld kostet Biomasse**. Ohne Nahrung wandert der Pilz: hinten abbauen (Recycling), vorne aufbauen. |
+
+---
+
+## 4. Modifikator-System (Kernelement)
+
+Alle Raten folgen demselben Schema. Es ist ein Kernelement des Spiels (Vorbild: Europa Universalis).
+
+| Nr. | Entscheidung |
+|---|---|
+| F160 | Diese **sechs Raten** haben je einen festen Basiswert und Boni: **Verdauung** (N → E), **Umwandlung** (E → B), **Ausbreitung** (neue Felder), **Recycling** (B → N), **Transport** (Fluss der Nahrung), **Grundverbrauch** |
+| F159 | **Verrechnung:** Alle Boni beziehen sich auf den Basiswert, werden addiert und einmal angewendet: `Ergebnis = Basis + Basis × (Summe der Boni)`. Beispiel: Basis 10, +50 %, +20 % → 17 |
+| F163 | **Untergrenze:** Jede Rate beträgt mindestens **10 % ihres Basiswerts** (Wert per Balance; Ausnahmen je Rate später möglich). |
+| F111, F161 | Verdauung und Umwandlung sind **je Feld gleich**, unabhängig von der Dicke. |
+| — | Der **Transport** hängt von der Dicke (Biomasse) ab. Dicke Adern transportieren mehr, verdauen aber nicht mehr. |
+| F158 | Die Ausbreitungsrate ist eine **Höchstgeschwindigkeit**. Fehlt Biomasse, steht die Front still. |
+| — | Quellen der Boni: Gelände (Helligkeit, Feuchte), Boni aus C6, spätere Effekte |
+
+**Folge für die Oberfläche:** Der Spieler muss sehen können, wie sich eine Rate zusammensetzt, z. B. „Basis 10, dunkel +50 %, Bonus +20 %“, ähnlich den Tooltips in Europa Universalis.
+
+---
+
+## 5. Umwelt (C3)
+
+### 5.1 Geländemodell
+
+Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
+
+| Achse | Stufen |
+|---|---|
+| Helligkeit | hell · normal · dunkel |
+| Feuchte | trocken · normal · nass |
+
+- „Normal/normal“ ist neutraler Boden.
+- Die Achsen lassen sich kombinieren (z. B. hell und nass). Je Achse gilt immer nur eine Stufe (F152).
+- Schattenwege sind dunkle Gänge durch helle Flächen.
+- Dazu kommen weiterhin Wände, Nahrung und Nebel.
+
+### 5.2 Wirkungen
+
+| Stufe | Nr. | Wirkung |
+|---|---|---|
+| hell | F113, F114a | Ersetzt die bisherige Gefahrenzone. Der Pilz **meidet** helle Felder. Ist er dort, kostet es zusätzlich Energie. Hell ist zum Fruchten nötig. |
+| dunkel | F114c, F162 | **Bonus auf die Umwandlung** (E → B). Der Pilz wächst von sich aus **lieber** ins Dunkle (schwächer als zu Nahrung). |
+| trocken | F114b, F156 | Der Pilz wächst **nur gelockt** hinein. Dort verliert er Biomasse. |
+| nass | F114d | **Bonus auf Transport und Ausbreitung** |
+| normal | — | keine Wirkung |
+
+### 5.3 Weitere Regeln
+
+| Nr. | Entscheidung |
+|---|---|
+| F115 | Helligkeit und Feuchte sind **fest je Level**. |
+| F153 | Im Nebel sind Helligkeit und Feuchte **grob sichtbar** (verschwommen); genau erst, wenn der Pilz in der Nähe ist. |
+
+---
+
+## 6. Für später vorgemerkt
+
+- eigener Gefahrentyp neben Licht (z. B. Gift, Salz) (F113)
+- wanderndes Licht bzw. wandernder Schatten (F115)
+- Tag-Nacht-Wechsel (F115)
+- **Regen:** trockene Felder werden mit der Zeit nass (F157)
+- Gelände durch Schalter änderbar (F115, C5)
+- Ausnahmen bei der Untergrenze je Rate (F163)
+
+---
+
+## 7. Offene Punkte
+
+### 7.1 Zu klären
+
+| Nr. | Thema |
+|---|---|
+| — | Bestätigen: Das PWA-Ziel (F94.1) entfällt durch den Wechsel zu Godot/Android. |
+| F116 | Darstellung von Helligkeit und Feuchte (zusammen mit F6) |
+| F6 | Grafikstil |
+| F9 | Bildschirmausrichtung |
+| R4 | Hybrid-Darstellung (TileMapLayer plus eigene Ebene für den Pilz) |
+| — | Bezugsgröße für Recycling und Grundverbrauch (je Feld oder je Biomasse) |
+| — | Bestätigung der **[V]**-Punkte zum natürlichen Hunger (Auslöser und Ende) |
+
+### 7.2 Noch nicht besprochen
+
+- **C4** – Lenkung neu: Pheromonwolke (F117–F119), Ankern (F120), Setzen und Löschen (F121), Selbstausbreitung (F122)
+- **C5** – Rätsel-Elemente (F123–F127)
+- **C6** – Boni und Eigenschaften (F128–F130), jetzt auf Basis des Modifikator-Systems
+- **C7** – Jones-Modell (F131)
+- **B3** – Hosting, Freischaltung, Paketgröße, PC, Debug-Menü (F98–F102); durch Godot/Android teils überholt
+
+### 7.3 Balance-Werte (per Test zu ermitteln)
+
+Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten
