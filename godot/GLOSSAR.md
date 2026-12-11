@@ -130,16 +130,20 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Übergangszeit | `DRIVE_TRANSITION` | | im Code |
 | Wandern | `_migrate()`, `FLAG_MIGRATE` | hinten abbauen, vorn wachsen (F158) | im Code |
 | angebunden (an Nahrung) | `fed` | ein Pilzfeld liegt auf einem Vorkommen | im Code |
-| Führung | `guide.gd` | Lockwolken-Führung zu einem Ziel, schreibt eine Befehlsliste | im Code |
+| Führung | `guide.gd` | Lockwolken-Führung zu einem oder mehreren Zielen, schreibt eine Befehlsliste | im Code |
 
 ## Rätsel
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Tür | `door` | im Level-Format gelesen, Regeln folgen in S10 | im Code |
-| Anschlusspunkt A / B | `terminal_a` / `terminal_b` | | geplant |
-| Stromkreis | `circuit` | A und B durch Pilz verbunden | geplant |
-| Schalter | `switch` | im Level-Format gelesen, Regeln folgen in S10 | im Code |
+| Türen und Schalter | `step_puzzle.gd` | Tick-Schritt 9 | im Code |
+| Tür | `door_*`, `set_door()` | Wand, die sich öffnen kann; zu = Wand-Bit gesetzt | im Code |
+| Stromkreis-Tür | `door_circuit` = 1 | offen, solange der Pilz A und B verbindet (F172, F219) | im Code |
+| Schalter-Tür | `door_circuit` = 0 | nur Schalter öffnen/schließen sie; im Level `offen` möglich (F219) | im Code |
+| Anschlusspunkt A / B | `door_a` / `door_b` | feine Felder des groben Feldes A bzw. B | im Code |
+| Stromkreis | `circuit`, `_connected()` | A und B durch ein zusammenhängendes Stück Pilz verbunden | im Code |
+| Schalter | `switch_*` | löst nach Berühren und Verlassen einmal aus, `open` oder `close` (F124c, F220) | im Code |
+| Schalter-Zustand | `switch_state` | 0 unberührt, 1 berührt, 2 ausgelöst (verbraucht) | im Code |
 | Steg | `bridge` | schmaler Gang | geplant |
 
 ## Levelende

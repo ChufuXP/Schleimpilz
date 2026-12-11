@@ -237,6 +237,7 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 |---|---|
 | F124 | Es gibt **einfache Schalter**, die dauerhaft schalten. Mit der Abschreckwolke hält man den Pilz von falschen Schaltern fern (z. B. „A drücken, B nicht“, Reihenfolgen). |
 | F124c | Ein Schalter löst aus, wenn der Pilz das Feld **berührt und wieder verlassen** hat (hinlocken, wegjagen). |
+| F220 | Schalter wirken **einmalig** mit fester Wirkung („öffnen“ oder „schließen“), danach verbraucht. |
 | F124b | Schalter öffnen bzw. schließen vorerst **nur Türen**. Das Gelände bleibt fest (F115). |
 
 ### 7.4 Gegenstände
@@ -374,5 +375,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F220** (F185–F219 im Simulationsplan).
+- Fragenummern fortsetzen ab **F221** (F185–F220 im Simulationsplan).
 

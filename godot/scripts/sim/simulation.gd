@@ -6,7 +6,8 @@ extends RefCounted
 ## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
 ##
 ## Stand S8: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Partikel und
-## Spur (6), Wachstum und Wiederanschluss (7), Werkzeuge (8), Teile (10).
+## Spur (6), Wachstum und Wiederanschluss (7), Werkzeuge (8), Türen und
+## Schalter (9), Teile (10).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
@@ -17,6 +18,7 @@ const StepGrowth := preload("res://scripts/sim/step_growth.gd")
 const StepParticles := preload("res://scripts/sim/step_particles.gd")
 const StepTools := preload("res://scripts/sim/step_tools.gd")
 const StepParts := preload("res://scripts/sim/step_parts.gd")
+const StepPuzzle := preload("res://scripts/sim/step_puzzle.gd")
 const Rng := preload("res://scripts/sim/rng.gd")
 const Commands := preload("res://scripts/sim/commands.gd")
 
@@ -63,6 +65,8 @@ var parts_version := -1
 var anchors_changed_for_parts := false
 var reconnect_dist := PackedInt32Array()
 var reconnect_dist_valid := false
+## Stand des Netzes bei der letzten Stromkreis-Prüfung (S10).
+var circuit_version := -1
 
 ## Feste Partikelzahl für Messungen (−1 = nach Pilzgröße, Plan 6.2).
 var particle_count_override := -1
@@ -134,6 +138,9 @@ func tick() -> void:
 	if profiling: t = _lap("7b Liste, Schleimspur", t)
 	StepTools.step(self)                # 8
 	if profiling: t = _lap("8 Werkzeuge", t)
+	StepPuzzle.step(self)               # 9 Türen und Schalter
+	_refresh_slime_cells()
+	if profiling: t = _lap("9 Türen, Schalter", t)
 	StepParts.update(self)              # 10 Teile, Hauptteil, Niederlage
 	if profiling: t = _lap("10 Prüfungen", t)
 	state.tick += 1
@@ -188,6 +195,16 @@ func remove_slime(i: int) -> void:
 		residue_cells.append(i)
 	state.residue[i] = SimConfig.ticks(SimConfig.RESIDUE_TICKS)
 	_slime_dirty = true
+
+
+## Liste der Pilzfelder beim nächsten Abgleich neu aufbauen.
+func mark_slime_dirty() -> void:
+	_slime_dirty = true
+
+
+## Lock- und Abschreckwolken neu ausbreiten (nach Türänderung).
+func update_clouds() -> void:
+	StepTools.update_clouds(self)
 
 
 ## Liegt Feld `i` in einer Lockwolke? (F117)

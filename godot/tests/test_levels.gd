@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Test-Level mit Lösung als Befehlsliste (Plan 9.2, Abschluss S8):
-## T2 Labyrinth und T5 Steg müssen per Befehlsliste lösbar sein.
+## T2 Labyrinth, T5 Steg (S8) und T6 Tür und Schalter (S10) müssen per
+## Befehlsliste lösbar sein.
 
 const Commands := preload("res://scripts/sim/commands.gd")
 const LevelLoader := preload("res://scripts/sim/level_loader.gd")
@@ -64,4 +65,27 @@ func test_t5_solution_moves_over_bridge() -> void:
 			left += 1
 	check_eq(left, 0, "Startraum ist geräumt")
 	check(sim.slime_cells.size() > 20, "Pilz lebt im neuen Raum (%d Felder)" % sim.slime_cells.size())
+	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")
+
+
+func test_t6_solution_doors_and_switches() -> void:
+	var sim := _load("res://levels/t6_loesung.txt")
+	if sim == null:
+		return
+	var goal := sim.state.grid.index(52, 20)
+	var reached := -1
+	for t in sim.commands.ticks:
+		sim.tick()
+		if reached < 0 and sim.state.biomass[goal] > 0:
+			reached = t
+	var texts := PackedStringArray()
+	for e in sim.commands.events:
+		texts.append(e["text"])
+	check(reached >= 0, "Pilz erreicht das Ziel hinter beiden Türen")
+	check("Tür 1 auf" in texts, "Stromkreis-Tür 1 öffnet (A und B verbunden)")
+	check("Schalter 1 ausgelöst: Tür 2 öffnet" in texts, "Schalter 1 öffnet Tür 2")
+	check("Tür 2 auf" in texts, "Tür 2 ist aufgegangen")
+	check(not "Schalter 2 berührt" in texts, "Schalter 2 nie berührt")
+	check(sim.state.biomass[goal] > 0, "Ankerfeld am Ziel lebt am Ende")
+	check(not sim.state.lost, "nicht verloren")
 	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")

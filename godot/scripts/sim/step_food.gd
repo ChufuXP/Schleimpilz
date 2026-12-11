@@ -55,6 +55,13 @@ static func build_sources(state: SimState) -> Array:
 	return sources
 
 
+## Geruch eines Vorkommens neu berechnen, z. B. nach einer Türänderung (S10).
+static func recompute_scent(state: SimState, src: FoodSource) -> void:
+	src.scent_cells = PackedInt32Array()
+	src.scent_strength = PackedInt32Array()
+	_compute_scent(state, src)
+
+
 ## Breitensuche durch begehbare Felder bis zum Geruchsradius.
 static func _compute_scent(state: SimState, src: FoodSource) -> void:
 	var grid := state.grid

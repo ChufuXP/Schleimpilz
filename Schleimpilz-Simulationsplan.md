@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (22. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S9 fertig
+Stand: 2026-12-11 (23. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S10 fertig
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -45,6 +45,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F217 | Nach S8: **selbstständig weiter bis S13** wie bei F211 (Spielfragen einzeln, kurze Meldung nach jedem Schritt, Halt nach S13). |
 | F218 | **Mehrere Anker in verschiedenen Teilen:** Hauptteil ist der Teil mit den **meisten Ankern**, bei Gleichstand der mit der meisten Biomasse. |
 | F219 | **Zwei Türarten:** Eine **Stromkreis-Tür** hat Anschlusspunkte A und B und reagiert nur auf den Pilz (F172). Eine **Schalter-Tür** hat keine A/B-Punkte, nur Schalter öffnen oder schließen sie, dauerhaft (F124). |
+| F220 | **Schalter wirken einmalig:** Im Level steht je Schalter „öffnen“ oder „schließen“. Er löst beim ersten Berühren und Verlassen aus und ist danach verbraucht. |
 
 ---
 
@@ -450,8 +451,9 @@ food    30,12  6000
 food    31,12  6000
 bacteria 20,8
 item    happen 40,30
-door    1  felder 25,10 25,11  a 22,10  b 28,12
-switch  44,5   door 1  open
+door    1  felder 25,10 25,11  a 22,10  b 28,12   # Stromkreis-Tür
+door    2  felder 40,5 40,6  offen                 # Schalter-Tür (Start offen; ohne „offen“ zu)
+switch  44,5   door 2  close                         # open oder close, einmalig (F220)
 ```
 
 - Koordinaten in der Level-Datei sind **grob**, die Simulation rechnet um.
@@ -468,7 +470,7 @@ switch  44,5   door 1  open
 | T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen |
 | T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne |
 | T5 | Steg | Anker (F216), Umzug über einen schmalen Gang, Abschreckwolke (angelegt, Lösung `t5_loesung.txt`) |
-| T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke |
+| T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke (angelegt, Lösung `t6_loesung.txt`) |
 | T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen |
 | T8 | Prototyp Level 1 | umgewandelte Karte aus dem Prototyp; volle Größe für die Leistungsmessung |
 
@@ -540,7 +542,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S9) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S10) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -574,6 +576,12 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U26 | Teile werden nur neu bestimmt, wenn sich das Netz oder die Anker geändert haben (Tick-Schritt 10). Ohne Anker bleibt der Hauptteil zwischen zwei Zerreißen derselbe, auch wenn ein anderer Teil größer wird | F138, F198; Leistung |
 | U27 | Wiederanschluss: Jeder Nebenteil wächst je Tick 1 Feld (zusätzlich zum normalen Wachstum) auf das freie Nachbarfeld mit dem kürzesten Weg zum Hauptteil (um Wände, nicht durch Abschreckwolken). Kosten wie normales Wachstum aus dem dicksten angrenzenden Feld (≥ 2 B). Schleimspur hält ihn nicht auf, Trockenes nur gelockt. Hat kein angrenzendes Feld genug Biomasse, wird das am weitesten entfernte Feld abgebaut (Wandern). Ohne Weg (z. B. Tür zu) lebt der Teil weiter | F138, F158, F173 |
 | U28 | Wandern endet bei Nahrung nur für den Hauptteil; Nebenteile wandern weiter, bis sie angeschlossen sind | sonst bleibt ein abgetrennter Teil ohne Biomasse liegen |
+| U29 | Level-Format: Stromkreis-Tür = `door n felder … a x,y b x,y`; Schalter-Tür = `door n felder …` (zu) oder mit `offen`; `switch x,y door n open|close`. Jedes `D` muss zu genau einer Tür gehören; Schalter nur auf Schalter-Türen | F219, F220 |
+| U30 | Ein Schalter gilt als berührt, wenn eines der feinen Felder seines groben Feldes Pilz trägt, als verlassen, wenn keines mehr Pilz trägt | F124c |
+| U31 | Stromkreis: ein zusammenhängendes Stück Pilz berührt ein feines Feld von A und eines von B; geprüft, wenn sich das Netz oder eine Tür geändert hat. Der Weg darf durch die offene Tür selbst führen | F172 |
+| U32 | Schließt eine Tür: Biomasse und Nahrung jedes Pilzfeldes in der Tür gehen zu gleichen Teilen an seine Pilz-Nachbarn außerhalb der Tür (Rest an das Feld mit der kleinsten Nummer), Energie geht verloren (F110); ohne Nachbarn stirbt das Feld. Spur, Schleimspur und Anker in der Tür entfallen. Danach werden Geruch, Wolken und Wiederanschluss-Wege neu berechnet | B4, F173 |
+
+**Stand S10:** T6 ist per Befehlsliste lösbar (`t6_loesung.txt`, Test in `test_levels.gd`): Tür 1 öffnet bei Tick 82, Schalter 1 löst bei Tick 241 aus, das Ziel ist bei Tick 354 erreicht. Bei Tick 398 ist der Stromkreis unterbrochen (Ursache nicht einzeln geprüft), Tür 1 schließt und trennt den Rest im Startraum ab; der Anker am Ziel (ab Tick 364) hält den rechten Teil als Hauptteil. 5 Tests in `test_puzzle.gd` (Stromkreis auf/zu mit B4, Schalter einmalig, Schalter-Tür offen, Geruch hinter geschlossener Tür, Fehler im Level). `guide.gd` kann jetzt mehrere Ziele und Befehle bei Erreichen eines Ziels. Beobachtung: Das Netz zerreißt im Lauf oft kurz und wächst sofort wieder an (z. B. wenn ein hungerndes Feld in einer Ader stirbt, F201); im Ereignisprotokoll sind das viele Meldungen „Netz zerrissen“ / „wieder verbunden“.
 
 **Stand S9:** Tests mit getrenntem Netz bestehen (`test_parts.gd`, 7 Tests: Zerreißen, größerer Teil ist Hauptteil, Anker im kleineren Teil, mehrere Anker, Wiederanschluss in unter 40 Ticks, Hauptteil stirbt → verloren, Determinismus). Ein Test aus S4 (Strang neben dem Startpilz) musste angepasst werden: Der Strang war ein Nebenteil und wuchs nun zum Startpilz zurück. Messung: Schritt 10 kostet bei ~1 860 Pilzfeldern im Mittel 0,8 ms. Offen zu beobachten: Wird eine nicht mehr nötige Ader zwischen zwei Vorkommen abgebaut (Stand S6), wächst der Nebenteil wieder an; ob das ständig hin und her geht, zeigt sich in den Test-Leveln.
 
@@ -587,7 +595,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F220**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F221**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

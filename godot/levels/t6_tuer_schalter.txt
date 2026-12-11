@@ -1,0 +1,51 @@
+# Schleimpilz-Level
+# T6: Tür und Schalter. Drei Räume.
+# Tür 1 (Stromkreis-Tür, F172): offen, solange der Pilz A (10,3, kleines Vorkommen)
+# und B (6,9, Vorkommen am Start) verbindet.
+# Tür 2 (Schalter-Tür, F219): Schalter 1 (17,3) öffnet sie, Schalter 2 (17,17) schließt sie,
+# beide einmalig (F220). Ziel: großes Vorkommen im rechten Raum.
+name = T6 – Tür und Schalter
+seed = 1
+size = 31 x 21
+start = 4, 10
+start_b = 24
+fruit_min_b = 2000
+
+[walls]          # . Boden   # Wand   D Tür
+###############################
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............D.......D........#
+#............D.......D........#
+#............D.......D........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+#............#.......#........#
+###############################
+
+[objects]
+# Vorkommen am Start (Anschlusspunkt B)
+food 6,8 600
+food 6,9 600
+# kleines Vorkommen oben links (Anschlusspunkt A)
+food 10,3 400
+# Ziel im rechten Raum
+food 26,10 3000
+food 27,10 3000
+food 26,11 3000
+food 27,11 3000
+door 1 felder 13,9 13,10 13,11 a 10,3 b 6,9
+door 2 felder 21,9 21,10 21,11
+switch 17,3 door 2 open
+switch 17,17 door 2 close

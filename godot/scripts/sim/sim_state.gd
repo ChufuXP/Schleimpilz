@@ -85,6 +85,20 @@ var item_value := PackedInt64Array()
 var main_mark: PackedByteArray
 ## Level verloren, weil der Hauptteil gestorben ist (F134).
 var lost := false
+## Türen (F172, F219): Nummer aus dem Level, Felder, Stromkreis-Tür ja/nein,
+## Anschlusspunkte A und B (feine Felder), offen ja/nein.
+var door_id := PackedInt32Array()
+var door_cells: Array[PackedInt32Array] = []
+var door_circuit := PackedByteArray()
+var door_a: Array[PackedInt32Array] = []
+var door_b: Array[PackedInt32Array] = []
+var door_open := PackedByteArray()
+## Schalter (F124, F220): Felder, Ziel-Tür (Stelle in door_*), 1 = öffnet,
+## 0 = schließt; Zustand 0 unberührt, 1 berührt, 2 ausgelöst (verbraucht).
+var switch_cells: Array[PackedInt32Array] = []
+var switch_door := PackedInt32Array()
+var switch_opens := PackedByteArray()
+var switch_state := PackedByteArray()
 ## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
 var particle_cell := PackedInt32Array()
 var particle_dir := PackedByteArray()
@@ -155,6 +169,16 @@ static func total(values: PackedInt64Array) -> int:
 	return sum
 
 
+## Öffnet oder schließt Tür `k` im Gelände (Wand-Bit der Türfelder).
+func set_door(k: int, open: bool) -> void:
+	door_open[k] = 1 if open else 0
+	for i in door_cells[k]:
+		if open:
+			terrain[i] &= ~TERRAIN_WALL
+		else:
+			terrain[i] |= TERRAIN_WALL
+
+
 ## Prüfsumme (`checksum`) über den ganzen Zustand, Plan Abschnitt 3.6.
 ## SHA-256 über die Bytes aller Arrays; gleich auf allen Geräten.
 func checksum() -> String:
@@ -182,6 +206,10 @@ func checksum() -> String:
 		for v in arr:
 			tools.append(v)
 	tools.append_array(item_value)
+	for arr in [door_open, switch_state]:
+		tools.append(arr.size())
+		for v in arr:
+			tools.append(v)
 	ctx.update(tools.to_byte_array())
 	var counts := PackedInt64Array([particle_cell.size()])
 	ctx.update(counts.to_byte_array())

@@ -128,7 +128,50 @@ func build_state() -> SimState:
 	_place_food(state)
 	_place_start(state)
 	_place_items(state)
+	_place_doors(state)
 	return state
+
+
+## Türen und Schalter (F172, F219, F220). Reihenfolge wie in der Datei;
+## Schalter verweisen auf die Stelle der Tür in `state.door_*`.
+func _place_doors(state: SimState) -> void:
+	var by_coarse := {}
+	for i in state.grid.cell_count:
+		var c: int = state.coarse_index[i]
+		if not by_coarse.has(c):
+			by_coarse[c] = PackedInt32Array()
+		by_coarse[c].append(i)
+	var slot := {}
+	for obj in objects:
+		if obj["type"] != "door":
+			continue
+		var cells := PackedInt32Array()
+		for p in obj["cells"]:
+			cells.append_array(by_coarse.get(p.y * coarse_width + p.x, PackedInt32Array()))
+		cells.sort()
+		slot[obj["id"]] = state.door_id.size()
+		state.door_id.append(obj["id"])
+		state.door_cells.append(cells)
+		state.door_circuit.append(1 if obj["circuit"] else 0)
+		state.door_open.append(0)
+		if obj["circuit"]:
+			state.door_a.append(by_coarse.get(obj["a"].y * coarse_width + obj["a"].x, PackedInt32Array()))
+			state.door_b.append(by_coarse.get(obj["b"].y * coarse_width + obj["b"].x, PackedInt32Array()))
+		else:
+			state.door_a.append(PackedInt32Array())
+			state.door_b.append(PackedInt32Array())
+		if obj["open"]:
+			state.set_door(state.door_id.size() - 1, true)
+	var number := 0
+	for obj in objects:
+		if obj["type"] != "switch":
+			continue
+		number += 1
+		var pos: Vector2i = obj["pos"]
+		state.switch_cells.append(by_coarse.get(pos.y * coarse_width + pos.x, PackedInt32Array()))
+		state.switch_door.append(slot[obj["door"]])
+		state.switch_opens.append(1 if obj["action"] == "open" else 0)
+		state.switch_state.append(0)
 
 
 ## Fundstücke auf die Mitte ihres groben Feldes (F125b, F169).
@@ -224,8 +267,9 @@ func _check_maps() -> void:
 ##   food x,y menge              Nahrung auf einem groben Feld (ganze N)
 ##   bacteria x,y
 ##   item art x,y [wert]
-##   door nummer felder x,y x,y … a x,y b x,y
-##   switch x,y door nummer open|close|toggle
+##   door nummer felder x,y x,y … a x,y b x,y   Stromkreis-Tür (F172, F219)
+##   door nummer felder x,y x,y … [offen]        Schalter-Tür (F219), Start zu
+##   switch x,y door nummer open|close           einmaliger Schalter (F220)
 func _parse_object(text: String, line_no: int) -> void:
 	var parts := text.split(" ", false)
 	var type := parts[0]
@@ -258,8 +302,8 @@ func _parse_object(text: String, line_no: int) -> void:
 		"door":
 			_parse_door(parts, obj, line_no)
 		"switch":
-			if parts.size() != 5 or parts[2] != "door" or not parts[3].is_valid_int() or not parts[4] in ["open", "close", "toggle"]:
-				_error(line_no, "switch erwartet: switch x,y door nummer open|close|toggle")
+			if parts.size() != 5 or parts[2] != "door" or not parts[3].is_valid_int() or not parts[4] in ["open", "close"]:
+				_error(line_no, "switch erwartet: switch x,y door nummer open|close")
 				return
 			obj["pos"] = _pos(parts[1], line_no)
 			obj["door"] = parts[3].to_int()
@@ -269,13 +313,18 @@ func _parse_object(text: String, line_no: int) -> void:
 
 func _parse_door(parts: PackedStringArray, obj: Dictionary, line_no: int) -> void:
 	if parts.size() < 2 or not parts[1].is_valid_int():
-		_error(line_no, "door erwartet: door nummer felder x,y … a x,y b x,y")
+		_error(line_no, "door erwartet: door nummer felder x,y … [a x,y b x,y | offen]")
 		return
 	obj["id"] = parts[1].to_int()
+	obj["open"] = false
 	var cells: Array[Vector2i] = []
 	var mode := ""
 	for k in range(2, parts.size()):
 		var word := parts[k]
+		if word == "offen":
+			obj["open"] = true
+			mode = ""
+			continue
 		if word in ["felder", "a", "b"]:
 			mode = word
 			continue
@@ -289,8 +338,13 @@ func _parse_door(parts: PackedStringArray, obj: Dictionary, line_no: int) -> voi
 			_:
 				_error(line_no, "door: „%s“ an unerwarteter Stelle" % word)
 	obj["cells"] = cells
-	if cells.is_empty() or not obj.has("a") or not obj.has("b"):
-		_error(line_no, "door braucht felder, a und b")
+	obj["circuit"] = obj.has("a") or obj.has("b")
+	if cells.is_empty():
+		_error(line_no, "door braucht felder")
+	elif obj.has("a") != obj.has("b"):
+		_error(line_no, "Stromkreis-Tür braucht a und b (F172)")
+	elif obj["circuit"] and obj["open"]:
+		_error(line_no, "Stromkreis-Tür kann nicht offen starten; offen nur für Schalter-Türen (F219)")
 
 
 func _check_objects() -> void:
@@ -302,13 +356,57 @@ func _check_objects() -> void:
 			positions.append(obj["pos"])
 		if obj["type"] == "door":
 			positions.append_array(obj["cells"])
-			positions.append(obj["a"])
-			positions.append(obj["b"])
+			if obj["circuit"]:
+				positions.append(obj["a"])
+				positions.append(obj["b"])
+		var inside := true
 		for p in positions:
 			if not _inside(p):
 				_error(obj["line"], "%s: Feld %d,%d liegt außerhalb der Karte" % [obj["type"], p.x, p.y])
-		if obj["type"] == "food" and _inside(obj["pos"]) and maps["walls"][obj["pos"].y][obj["pos"].x] != ".":
-			_error(obj["line"], "food liegt nicht auf Boden")
+				inside = false
+		if not inside:
+			continue
+		if obj["type"] in ["food", "switch"] and maps["walls"][obj["pos"].y][obj["pos"].x] != ".":
+			_error(obj["line"], "%s liegt nicht auf Boden" % obj["type"])
+		if obj["type"] == "door":
+			for p in obj["cells"]:
+				if maps["walls"][p.y][p.x] != "D":
+					_error(obj["line"], "door %d: Feld %d,%d ist in [walls] kein D" % [obj["id"], p.x, p.y])
+			if obj["circuit"]:
+				for p in [obj["a"], obj["b"]]:
+					if maps["walls"][p.y][p.x] != ".":
+						_error(obj["line"], "door %d: Anschlusspunkt %d,%d liegt nicht auf Boden" % [obj["id"], p.x, p.y])
+	_check_doors()
+
+
+## Jede Tür hat eine eigene Nummer; jedes D gehört zu genau einer Tür;
+## Schalter zielen auf eine Schalter-Tür (F219).
+func _check_doors() -> void:
+	var doors := {}
+	var owner := {}
+	for obj in objects:
+		if obj["type"] != "door":
+			continue
+		if doors.has(obj["id"]):
+			_error(obj["line"], "door %d gibt es schon" % obj["id"])
+		doors[obj["id"]] = obj
+		for p in obj["cells"]:
+			if owner.has(p):
+				_error(obj["line"], "Feld %d,%d gehört schon zu door %d" % [p.x, p.y, owner[p]])
+			owner[p] = obj["id"]
+	for y in coarse_height:
+		for x in coarse_width:
+			if maps["walls"][y][x] == "D" and not owner.has(Vector2i(x, y)):
+				_error(0, "D bei %d,%d gehört zu keiner door-Zeile" % [x, y])
+	for obj in objects:
+		if obj["type"] != "switch":
+			continue
+		if not doors.has(obj["door"]):
+			_error(obj["line"], "switch: door %d gibt es nicht" % obj["door"])
+		elif doors[obj["door"]]["circuit"]:
+			_error(obj["line"], "switch: door %d ist eine Stromkreis-Tür; Schalter wirken nur auf Schalter-Türen (F219)" % obj["door"])
+
+
 
 
 # --- Startzustand -----------------------------------------------------------
