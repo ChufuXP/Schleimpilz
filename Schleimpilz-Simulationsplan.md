@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (13. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (14. Fassung) · **freigegeben (F206)** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -33,6 +33,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F204 | Die feste Zeit der Sporenbildung (F203) **pausiert**, solange die Biomasse im Licht unter der Mindestmenge liegt (bestätigt F200). |
 | F205 | **Code-Sprache:** Bezeichner (Variablen, Funktionen, Dateien) englisch, Kommentare und Ausgaben deutsch. |
 | F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
+| F206 | Der Plan ist **freigegeben**. Die Umsetzung (S1) beginnt erst nach einer eigenen Freigabe. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
