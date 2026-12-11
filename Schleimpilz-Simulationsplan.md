@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (3. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (4. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -23,6 +23,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F193 | **Startwerte:** Werte aus Version 9 werden übernommen und umgerechnet, Lücken bekommen einen gekennzeichneten Vorschlag; alles gesammelt in einer Tabelle (Abschnitt 5.4). |
 | F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
 | F195 | **Rechengenauigkeit:** Mengen in **Zehntausendsteln** (1 B = 10 000), weiterhin nur Ganzzahlen (F188). |
+| F197 | **Zeitumrechnung:** Alle Tick-Angaben aus Version 9 und Konzept v2 gelten als Prototyp-Ticks (≈ 5 je Sekunde): Mengen je Tick werden halbiert, Dauern verdoppelt. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -212,7 +213,7 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 
 **Umrechnung:**
 
-- **Zeit:** Der Prototyp lief bei Tempo 5 mit etwa 5 Ticks pro Sekunde (abgeleitet aus Version 9, Teil D3). Neu sind es 10 Ticks pro Sekunde. Damit sich das Spiel gleich schnell anfühlt, werden **alle Mengen je Tick halbiert** und **alle Dauern in Ticks verdoppelt**. Das gilt auch für Tick-Angaben in Konzept v2, z. B. die 20 Ticks Übergangszeit (siehe O2).
+- **Zeit:** Der Prototyp lief bei Tempo 5 mit etwa 5 Ticks pro Sekunde (abgeleitet aus Version 9, Teil D3). Neu sind es 10 Ticks pro Sekunde. Damit sich das Spiel gleich schnell anfühlt, werden **alle Mengen je Tick halbiert** und **alle Dauern in Ticks verdoppelt**. Das gilt auch für Tick-Angaben in Konzept v2, z. B. die 20 Ticks Übergangszeit (F197).
 - **Fläche:** Ein Prototyp-Feld wird zu 4 feinen Feldern. Werte **je Feld** (Mindestdicke, Raten je Feld, Verbrauch je B) bleiben **je feinem Feld** gleich. **Gesamtmengen** (Nahrungsvorkommen, Startbiomasse, Mindestbiomasse im Licht) werden **mit 4 multipliziert**. So hat dieselbe Fläche dieselben Verhältnisse wie im Prototyp.
 - **Länge:** Reichweiten und Radien × 2.
 
@@ -486,7 +487,7 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 | Nr. | Frage | Vorschlag |
 |---|---|---|
 | O1 | ~~Genauigkeit~~ | entschieden: F195 |
-| O2 | **Zeitumrechnung:** Gelten Tick-Angaben im Konzept (z. B. 20 Ticks Übergang) als Prototyp-Ticks und werden verdoppelt? | ja, wie in 5.4 |
+| O2 | ~~Zeitumrechnung~~ | entschieden: F197 |
 | O3 | **Hauptteil:** Ist „der größte Teil“ (F138) der mit der meisten Biomasse oder mit den meisten Feldern? | meiste Biomasse |
 | O4 | **Abschreckwolke:** Schwächt sie nur die Spur (F179), oder baut der Pilz darin auch aktiv ab? | auch aktiver Abbau (außer Anker), sonst wirkt sie zu träge |
 | O5 | **Sporenbildung:** Was passiert, wenn die Biomasse im Licht während der Sporenbildung unter die Mindestmenge fällt (F112)? | Fortschritt pausiert, bis die Menge wieder erreicht ist |
