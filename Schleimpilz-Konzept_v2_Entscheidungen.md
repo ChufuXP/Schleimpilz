@@ -1,6 +1,6 @@
 # Schleimpilz – Konzept v2: Entscheidungen
 
-Stand: 2026-12-10 (4. Fassung, Blöcke C1–C7 vollständig) · Überarbeitung des Konzepts für den Neubau in Godot
+Stand: 2026-12-11 (5. Fassung, C1–C7, Rahmen und Gestaltung) · Überarbeitung des Konzepts für den Neubau in Godot
 
 Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
 
@@ -17,11 +17,11 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F3 | Sprache: **GDScript** |
 | F4 | Zielplattform: **Android** |
 | R2/R3 | Entwicklungsrechner: Windows. Ein Android-Handy zum Testen ist vorhanden. |
-| F5 | Karte mit **TileMapLayer**. Ob der Pilz eine eigene Zeichenebene bekommt (Hybrid), wird mit dem Grafikstil entschieden (R4). |
-| F6 | **Neuer Grafikstil**, noch offen |
+| F5, R4 | **Hybrid:** Gelände (Boden, Wände, Helligkeit, Feuchte) im **TileMapLayer**; darüber eine **eigene Ebene** für Pilz und Partikel; darüber der Nebel |
+| F6 | Grafikstil siehe Abschnitt 11 |
 | F7 | Die JS-Werkzeuge bleiben als Archiv. Ein neuer Test-Spieler entsteht in GDScript (headless), sobald die neuen Regeln feststehen. |
 | F8 | Der Prototyp kommt nach `prototype/` (noch nicht umgesetzt). |
-| F9 | Die Bildschirmausrichtung wird nach den Mechaniken geklärt. |
+| F9 | **Nur Hochformat**, mit einer Hand spielbar, Werkzeuge in Daumenreichweite |
 | B1 | Das PWA-Ziel (F94.1) **entfällt**; gebaut wird mit Godot für Android. |
 | R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export |
 
@@ -109,6 +109,8 @@ Alle Raten folgen demselben Schema. Es ist ein Kernelement des Spiels (Vorbild: 
 | F163 | **Untergrenze:** Jede Rate beträgt mindestens **10 % ihres Basiswerts** (Wert per Balance; Ausnahmen je Rate später möglich). |
 | F111, F161 | Verdauung und Umwandlung sind **je Feld gleich**, unabhängig von der Dicke. |
 | — | Der **Transport** hängt von der Dicke (Biomasse) ab. Dicke Adern transportieren mehr, verdauen aber nicht mehr. |
+| F180a | Der **Grundverbrauch** richtet sich nach der **Biomasse** (doppelt so dick = doppelt so teuer). Jedes Feld hat mindestens 1 B und kostet damit immer etwas. |
+| F180b | Das **Recycling** ist **je Feld gleich** (z. B. 1 B pro Tick). Eine dicke Ader aufzugeben dauert entsprechend lange. |
 | F158 | Die Ausbreitungsrate ist eine **Höchstgeschwindigkeit**. Fehlt Biomasse, steht die Front still. |
 | — | Quellen der Boni: Gelände (Helligkeit, Feuchte), Boni aus C6, spätere Effekte |
 | C4 | Auch die **Werkzeugwerte** folgen dem Schema: Reichweite, Anzahl und Dauer der Lock- und Abschreckwolke, Anzahl der Anker (siehe Abschnitt 6) |
@@ -275,7 +277,29 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 10. Für später vorgemerkt
+## 10. Rahmen: Kampagne und Versionen
+
+| Nr. | Entscheidung |
+|---|---|
+| F99 | **Mehrere Level gleichzeitig offen** (z. B. 3, Balance-Wert). Wer festhängt, spielt ein anderes und kommt mit mehr Mutationen zurück. |
+| F100 | Ein Paket bzw. **Kapitel** hat **10 Level**. Jedes Kapitel führt ein neues Element ein (z. B. Gelände, dann Anker, dann Türen). |
+| F101 | Android und zusätzlich eine **Windows-Version für Tester**: Hochformat-Fenster, Bedienung mit Maus (Tippen = Klicken, Zoomen = Mausrad) |
+| F102 | **Debug-Menü nur in der Test-Version** (Test-Build für Windows und Android), nicht in der veröffentlichten App |
+| F98 | Hosting entfällt mit der PWA (B1). |
+
+---
+
+## 11. Gestaltung
+
+| Nr. | Entscheidung |
+|---|---|
+| F6 | **Organisch-stilisiert:** dunkler Waldboden, darauf ein leuchtend gelbes, lebendiges Netz aus den Partikeln; Wirkung „unter der Lupe“. Vorbild sind **reale Schleimpilz-Netze** (*Physarum*). |
+| F116 | Zwei getrennte Bildmittel: **Helligkeit als Licht** (helle Felder im Lichtkegel, dunkle abgedunkelt), **Feuchte als Oberfläche** (trocken: Risse, matt; nass: Glanz, Tropfen). Lesbar auch ohne Farbe. |
+| R4 | Ebenen: TileMapLayer (Gelände) · Pilz und Partikel · Nebel (siehe F5) |
+
+---
+
+## 12. Für später vorgemerkt
 
 - eigener Gefahrentyp neben Licht (z. B. Gift, Salz) (F113)
 - wanderndes Licht bzw. wandernder Schatten (F115)
@@ -288,23 +312,12 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ---
 
-## 11. Offene Punkte
+## 13. Offene Punkte
 
-### 11.1 Zu klären
-
-| Nr. | Thema |
-|---|---|
-| F116 | Darstellung von Helligkeit und Feuchte (zusammen mit F6) |
-| F6 | Grafikstil |
-| F9 | Bildschirmausrichtung |
-| R4 | Hybrid-Darstellung (TileMapLayer plus eigene Ebene für den Pilz) |
-| — | Bezugsgröße für Recycling und Grundverbrauch (je Feld oder je Biomasse) |
-
-### 11.2 Noch nicht besprochen
+### 13.1 Noch nicht besprochen
 
 - **Mutationen im Einzelnen** (F176)
-- **B3** – Freischaltung, Paketgröße, PC, Debug-Menü (F99–F102); Hosting (F98) entfällt mit der PWA
 
-### 11.3 Balance-Werte (per Test zu ermitteln)
+### 13.2 Balance-Werte (per Test zu ermitteln)
 
-Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs · Stärke der Spur-Einflüsse · Zahl der Partikel · Mutationspreise
+Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs · Stärke der Spur-Einflüsse · Zahl der Partikel · Mutationspreise · Zahl der gleichzeitig offenen Level
