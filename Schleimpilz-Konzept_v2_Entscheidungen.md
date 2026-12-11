@@ -68,6 +68,7 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F155 | Bei Hunger bzw. nach dem Vorbereiten wird Licht **neutral** (nicht anziehend). Der Spieler lenkt den Pilz ins Licht und bestimmt so, wann das Level endet. |
 | F221 | „Licht neutral“ heißt: Der Pilz meidet Licht nicht mehr, und Licht kostet keine zusätzliche Energie. |
 | F164 | Ist genug Biomasse im Licht, wird der Knopf **„Fruchten“** aktiv. Der Spieler löst selbst aus. |
+| F223 | „Fruchten“ ist nur bei Hunger oder nach „Fruchtung vorbereiten“ aktiv (und genug Biomasse im Licht). |
 | F112 | Während der Sporenbildung muss der Spieler die Bedingungen halten (genug Biomasse im Licht). |
 | F148 | ~~Die Dauer der Sporenbildung hängt von der Biomasse ab.~~ **Ersetzt durch F203** (Simulationsplan): feste Dauer (Startwert 10 s); die Sporenzahl richtet sich nach der Biomasse im Licht am Ende. Bei zu wenig Biomasse im Licht pausiert die Zeit (F200, F204). |
 
@@ -377,5 +378,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F223** (F185–F222 im Simulationsplan).
+- Fragenummern fortsetzen ab **F224** (F185–F223 im Simulationsplan).
 
