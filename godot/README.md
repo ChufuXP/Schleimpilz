@@ -43,3 +43,12 @@ Voraussetzung: Godot ist eingerichtet und das Projekt wurde einmal im Editor ge√
    ```
 
 5. Erwartet: eine Liste mit `ok` je Test und am Ende `‚Ä¶ Tests, bestanden`. Steht dort `FEHLER` oder `fehlgeschlagen`: den Text an Claude geben.
+
+## Weitere Werkzeuge ohne Fenster
+
+Gleicher Aufruf wie bei den Tests, nur ein anderes Skript:
+
+| Zweck | Ende der Befehlszeile |
+|---|---|
+| Leistungsmessung | `-s res://tests/bench.gd` |
+| Zustandsbild eines Levels als PNG | `-s res://tests/snapshot.gd -- res://levels/t8_prototyp_level1.txt C:/Temp/t8.png` |

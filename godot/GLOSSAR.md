@@ -10,16 +10,16 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Hexraster | `HexGrid`, `hex_grid.gd` | Raster aus Sechseckfeldern („odd-r“) | geplant |
-| Feld (fein) | `cell` | ein Feld des feinen Rasters, Nummer `i` | geplant |
-| grobes Feld | `coarse_cell` | Feld des Prototyp-Rasters, im Level-Format | geplant |
-| Rasterfeinheit | `cells_per_coarse` | feine Felder je grobem Feld (4, F196) | geplant |
-| Nachbar | `neighbor` | eines der 6 angrenzenden Felder | geplant |
-| Gelände | `terrain` | feste Werte eines Feldes aus dem Level | geplant |
-| Wand | `wall` | nicht begehbar | geplant |
-| Helligkeit: hell / normal / dunkel | `light`: `BRIGHT` / `NORMAL` / `DARK` | | geplant |
-| Feuchte: trocken / normal / nass | `moisture`: `DRY` / `NORMAL` / `WET` | | geplant |
-| Geländekombination | `terrain_class` | eine von 9 Kombinationen Helligkeit × Feuchte | geplant |
+| Hexraster | `hex_grid.gd` | Raster aus Sechseckfeldern („odd-r“) | im Code |
+| Feld (fein) | `cell` | ein Feld des feinen Rasters, Nummer `i` | im Code |
+| grobes Feld | `coarse_cell` | Feld des Prototyp-Rasters, im Level-Format | im Code |
+| Rasterfeinheit | `GRID_SCALE` | feine Felder **je Richtung** pro grobem Feld (2, also 4 je Fläche, F196) | im Code |
+| Nachbar | `neighbor` | eines der 6 angrenzenden Felder | im Code |
+| Gelände | `terrain` | feste Werte eines Feldes aus dem Level | im Code |
+| Wand | `wall` | nicht begehbar | im Code |
+| Helligkeit: hell / normal / dunkel | `light`: `BRIGHT` / `NORMAL` / `DARK` | | im Code |
+| Feuchte: trocken / normal / nass | `moisture`: `DRY` / `NORMAL` / `WET` | | im Code |
+| Geländekombination | `terrain_class` | eine von 9 Kombinationen Helligkeit × Feuchte | im Code |
 | Nebel | `fog` | | geplant |
 | gesehen | `seen` | Feld wurde vom Pilz schon gesehen | geplant |
 | Lichtzone | `light_zone` | helle Felder, in denen gefruchtet wird | geplant |
@@ -28,10 +28,10 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Nahrung (N) | `food` | | geplant |
-| Energie (E) | `energy` | | geplant |
-| Biomasse (B) | `biomass` | Dicke des Pilzes in einem Feld | geplant |
-| Einheit | `UNIT` | 1 N, E oder B = 10 000 (F195) | geplant |
+| Nahrung (N) | `food` | | im Code |
+| Energie (E) | `energy` | | im Code |
+| Biomasse (B) | `biomass` | Dicke des Pilzes in einem Feld | im Code |
+| Einheit | `UNIT` | 1 N, E oder B = 10 000 (F195) | im Code |
 | Rate | `Rate` | Wert mit Basis, Boni und Untergrenze | geplant |
 | Basiswert | `base` | | geplant |
 | Bonus | `bonus` | Prozentwert mit Quelle | geplant |
@@ -50,7 +50,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Reserve | `reserve` | Energie, unter der ein Feld Bedarf meldet | geplant |
 | Zieldicke | `target_biomass` | | geplant |
 | Ader | `vein` | Felder mit Durchfluss | geplant |
-| Startwerte | `sim_config.gd` | alle Basiswerte | geplant |
+| Startwerte | `sim_config.gd` | alle Basiswerte | im Code |
 
 ## Pilz und Wachstum
 
@@ -84,8 +84,8 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 |---|---|---|---|
 | Nahrungsvorkommen | `food_source` | | geplant |
 | Geruch | `scent` | | geplant |
-| Bakterium | `bacterium` | bewegliche Nahrung | geplant |
-| Fundstück | `pickup` | | geplant |
+| Bakterium | `bacterium` | bewegliche Nahrung; im Level-Format `bacteria` | geplant |
+| Fundstück | `pickup` | im Level-Format `item` | geplant |
 | Happen | `snack` | Fundstück mit Nahrung | geplant |
 
 ## Werkzeuge
@@ -105,10 +105,10 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Tür | `door` | | geplant |
+| Tür | `door` | im Level-Format gelesen, Regeln folgen in S10 | im Code |
 | Anschlusspunkt A / B | `terminal_a` / `terminal_b` | | geplant |
 | Stromkreis | `circuit` | A und B durch Pilz verbunden | geplant |
-| Schalter | `switch` | | geplant |
+| Schalter | `switch` | im Level-Format gelesen, Regeln folgen in S10 | im Code |
 | Steg | `bridge` | schmaler Gang | geplant |
 
 ## Levelende
@@ -128,16 +128,19 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Simulation | `Simulation`, `simulation.gd` | | geplant |
+| Simulation | `simulation.gd` | | geplant |
 | Tick | `tick` | | geplant |
-| Zufallsgenerator | `Rng`, `rng.gd` | | geplant |
-| Seed | `seed` | | geplant |
-| Prüfsumme | `checksum` | | geplant |
+| Zufallsgenerator | `rng.gd` | Xorshift32, nur Ganzzahlen | im Code |
+| Seed | `seed` | | im Code |
+| Prüfsumme | `checksum` | | im Code |
 | Befehl | `command` | | geplant |
 | Befehlsliste | `command list`, `replay.gd` | | geplant |
-| Level-Lader | `LevelLoader`, `level_loader.gd` | | geplant |
-| Zustandsbild | `snapshot`, `snapshot.gd` | Prüfbild als PNG | geplant |
-| Leistungsmessung | `bench.gd` | | geplant |
+| Level-Lader | `level_loader.gd` | liest Level-Dateien, baut den Startzustand | im Code |
+| Zustand | `sim_state.gd` | alle Felddaten | im Code |
+| Startfeld | `start_cell` | | im Code |
+| grobes Feld je feinem Feld | `coarse_index` | | im Code |
+| Zustandsbild | `snapshot.gd`, `snapshot_image.gd` | Prüfbild als PNG | im Code |
+| Leistungsmessung | `bench.gd` | | im Code |
 | Testfall | `test_case.gd` | Grundlage jeder Testdatei: `check`, `check_eq` | im Code |
 | Testlauf | `run_tests.gd` | startet alle Dateien `test_*.gd` | im Code |
 | Fehler (im Test) | `failures` | Meldungen eines fehlgeschlagenen Tests | im Code |

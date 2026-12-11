@@ -100,6 +100,7 @@ Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szene
 | `bench.gd` | Leistungsmessung (Abschnitt 8) |
 | `replay.gd` | spielt eine Befehlsliste ab und schreibt die Auswertung (Abschnitt 10) |
 | `snapshot.gd` | schreibt ein Zustandsbild als PNG |
+| `snapshot_image.gd` | zeichnet das Zustandsbild (von `snapshot.gd` und später von Tests genutzt) |
 
 **Aufruf (Beispiel Windows):** `Godot_v4.7-stable_win64_console.exe --headless --path godot -s res://tests/run_tests.gd`. Die genaue Anleitung kommt mit dem Code, Schritt für Schritt.
 
@@ -355,6 +356,18 @@ Die übrige Simulation sieht nur die **Spurkarte**. Ein späterer Wechsel auf fe
 - Mittelwert und Höchstwert über 1 000 Ticks
 - Ausgabe als Tabelle in der Konsole und als Datei
 - Eine erste **Vorab-Messung** gleich zu Beginn: eine reine Schleife über 10 000 Felder. Sie zeigt früh, wie schnell GDScript auf deinem PC ist.
+
+### 8.2a Ergebnis der Vorab-Messung (S2, 2026-12-11)
+
+Gemessen in der Claude-Umgebung (Linux, Intel Xeon 2,3 GHz), Level T8 mit 10 004 Feldern, Godot 4.7:
+
+| Messung | Zeit |
+|---|---|
+| ein Durchlauf über **alle** Felder, je Feld 6 Nachbarn lesen | **≈ 3,0 ms** |
+| derselbe Durchlauf über 25 % der Felder | ≈ 0,75 ms |
+| Laden und Aufbauen des Levels (einmalig) | ≈ 51 ms |
+
+**Bewertung:** Im Ziel von 5 ms je Tick passen nur **knapp 2 Durchläufe über alle Felder**. Der Tick braucht aber mehrere solche Durchläufe (Transport, Spur verteilen, Verdauung …). Gegenmaßnahme 1 aus 8.3 (nur aktive Felder bearbeiten) ist damit **von Anfang an Pflicht**, nicht erst nach S7. Wie schnell dein PC im Vergleich ist, zeigt dieselbe Messung bei dir (**noch offen**).
 
 ### 8.3 Wenn das Ziel nicht erreicht wird
 
