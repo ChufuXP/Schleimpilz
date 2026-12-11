@@ -63,6 +63,7 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F140 | Dazu muss der Pilz dort eine **Mindestmenge Biomasse** sammeln. |
 | F165 | **Fruchtung vorbereiten:** Der Spieler tippt einen Knopf; ab dann ist Licht neutral und Nahrung lockt weniger. Zusätzlich gibt es den **natürlichen Hunger**, der von allein eintritt, wenn der Pilz eine Weile keine Nahrung aufgenommen hat (B2). |
 | F166 | „Fruchtung vorbereiten“ ist **endgültig** und nicht rücknehmbar. |
+| F222 | Der natürliche Hunger zählt die Zeit **ohne Aufnahme von außen** (Vorkommen, Happen, Bakterium). |
 | B3 | Der natürliche Hunger endet, sobald der Pilz wieder Nahrung aufnimmt. „Fruchtung vorbereiten“ bleibt endgültig. |
 | F155 | Bei Hunger bzw. nach dem Vorbereiten wird Licht **neutral** (nicht anziehend). Der Spieler lenkt den Pilz ins Licht und bestimmt so, wann das Level endet. |
 | F221 | „Licht neutral“ heißt: Der Pilz meidet Licht nicht mehr, und Licht kostet keine zusätzliche Energie. |
@@ -376,5 +377,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F222** (F185–F221 im Simulationsplan).
+- Fragenummern fortsetzen ab **F223** (F185–F222 im Simulationsplan).
 

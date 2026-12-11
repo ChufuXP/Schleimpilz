@@ -47,6 +47,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F219 | **Zwei Türarten:** Eine **Stromkreis-Tür** hat Anschlusspunkte A und B und reagiert nur auf den Pilz (F172). Eine **Schalter-Tür** hat keine A/B-Punkte, nur Schalter öffnen oder schließen sie, dauerhaft (F124). |
 | F220 | **Schalter wirken einmalig:** Im Level steht je Schalter „öffnen“ oder „schließen“. Er löst beim ersten Berühren und Verlassen aus und ist danach verbraucht. |
 | F221 | **Licht neutral** (bei Hunger und nach „Fruchtung vorbereiten“, F155): Das Meiden **und** der Energie-Aufschlag im Hellen fallen weg. |
+| F222 | **Natürlicher Hunger:** Der Zähler läuft, solange der Pilz **keine Nahrung von außen aufnimmt** (Vorkommen, Happen, Bakterium). Jede Aufnahme setzt ihn zurück und beendet den Hunger (B3). Ersetzt „ohne Verdauung“ in Abschnitt 5. |
 
 ---
 
@@ -273,7 +274,7 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 | Lock-/Abschreckwolke: Anzahl | je 1 | F119a, F168b |
 | Lock-/Abschreckwolke: Dauer | 300 Ticks (30 s) | [V] |
 | Anker: Anzahl | 1 | F120c |
-| Natürlicher Hunger nach | 600 Ticks ohne Verdauung (60 s) | [V] |
+| Natürlicher Hunger nach | 600 Ticks ohne Aufnahme von außen (60 s, F222) | [V] |
 | Startbiomasse | 24 B auf 7 Feldern (Startfeld und Ring) | [v9] Basis 6 B × 4; Verteilung [V] |
 | Start-Energie | 360 E, auf die Startfelder verteilt | [v9] 90 E × 4 |
 | Nahrung klein (1 grobes Feld) | 480 N | [v9] 120 E × 4 |
@@ -596,7 +597,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F222**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F223**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
