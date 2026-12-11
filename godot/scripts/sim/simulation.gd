@@ -46,6 +46,11 @@ var anchors_dirty := false
 var net_version := 0
 var links_version := -1
 
+## Hängt der Pilz an Nahrung (ein Pilzfeld auf einem Vorkommen)? Und Felder,
+## die zum Wandern abgebaut werden (F158).
+var fed := false
+var migrate_cells := PackedInt32Array()
+
 ## Feste Partikelzahl für Messungen (−1 = nach Pilzgröße, Plan 6.2).
 var particle_count_override := -1
 

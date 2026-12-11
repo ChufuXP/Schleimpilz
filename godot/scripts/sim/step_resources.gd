@@ -305,6 +305,11 @@ static func update_idle(sim) -> void:
 		if flags[i] & SimState.FLAG_DEPOSIT:
 			fed = true
 			break
+	sim.fed = fed
+	if fed and not sim.migrate_cells.is_empty():
+		for i in sim.migrate_cells:
+			flags[i] &= ~SimState.FLAG_MIGRATE
+		sim.migrate_cells = PackedInt32Array()
 	var unused_limit := SimConfig.ticks(SimConfig.IDLE_TICKS)
 	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
 	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
@@ -312,8 +317,8 @@ static func update_idle(sim) -> void:
 		if flags[i] & (SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK):
 			idle[i] = 0
 			continue
-		if state.repel[i]:
-			# Abschreckwolke: sofort zum Abbau, auch mit Durchfluss (F199)
+		if state.repel[i] or flags[i] & SimState.FLAG_MIGRATE:
+			# Abschreckwolke (F199) oder Wandern (F158): sofort zum Abbau, auch mit Durchfluss
 			idle[i] += 1
 			idle_limit[i] = 1
 			continue

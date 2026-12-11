@@ -31,6 +31,8 @@ const TIPS := 3
 ## Höchstens so viele Kandidaten je Tick prüfen [V] (Leistung: ohne Grenze
 ## wird bei fehlender Biomasse jeder Kandidat durchsucht).
 const MAX_TRIES := 8
+## Wandern: Felder je Tick, die hinten abgebaut werden (v9: 2 je Prototyp-Tick).
+const MIGRATE_PER_TICK := 1
 ## Zug eines Nahrungsfeldes in Spur-Einheiten [V] (v9: scoreFood).
 const FOOD_PULL := 10_000
 
@@ -118,6 +120,7 @@ static func growth(sim) -> void:
 				flags[nb] |= front
 
 	var tries := 0
+	var blocked := false
 	while sim.growth_budget >= UNIT and tries < MAX_TRIES:
 		tries += 1
 		var best := -1
@@ -130,9 +133,70 @@ static func growth(sim) -> void:
 		scores[best] = -1
 		var parent := _parent_for(state, cell)
 		if parent < 0:
+			blocked = true
 			continue   # kein Nachbar mit genug Biomasse: dieser Kandidat wartet
 		_grow(sim, parent, cell)
 		sim.growth_budget -= UNIT
+		blocked = false
+	if blocked and not sim.fed:
+		_migrate(sim)
+
+
+## Wandern (F158, v9): Steht die Front still, weil Biomasse fehlt, und hängt
+## der Pilz nicht an Nahrung („ohne Nahrung wandert der Pilz“), werden hinten Randfelder
+## abgebaut; ihre Nahrung fließt nach vorn. Hinten = am weitesten von der
+## Front entfernt (Weg durch den Pilz). Höchstens MIGRATE_PER_TICK Felder je
+## Tick; nie Anker, Verbindung, Vorkommen, Felder mit Durchfluss oder Felder,
+## deren Abbau das Netz zerteilen würde.
+static func _migrate(sim) -> void:
+	var state: SimState = sim.state
+	var biomass := state.biomass
+	var flags := state.flags
+	var neighbors := state.grid.neighbors
+	var still := PackedInt32Array()
+	for i in sim.migrate_cells:
+		if biomass[i] > 0:
+			still.append(i)
+	sim.migrate_cells = still
+	var dist := {}
+	var queue := PackedInt32Array()
+	for i in sim.slime_cells:
+		if flags[i] & SimState.FLAG_FRONT:
+			dist[i] = 0
+			queue.append(i)
+	if queue.is_empty():
+		return
+	var k := 0
+	while k < queue.size():
+		var i := queue[k]
+		k += 1
+		for d in 6:
+			var nb := neighbors[i * 6 + d]
+			if nb >= 0 and biomass[nb] > 0 and not dist.has(nb):
+				dist[nb] = int(dist[i]) + 1
+				queue.append(nb)
+	var skip := SimState.FLAG_FRONT | SimState.FLAG_DEPOSIT | SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK | SimState.FLAG_MIGRATE
+	var marked := 0
+	# Breitensuche-Reihenfolge rückwärts = weiteste zuerst
+	for idx in range(queue.size() - 1, -1, -1):
+		if marked >= MIGRATE_PER_TICK:
+			break
+		var i := queue[idx]
+		if flags[i] & skip or state.flow[i] >= 2 * StepResources.IDLE_FLOW:
+			continue
+		if not _is_edge(state, i) or not sim.is_locally_removable(i):
+			continue
+		flags[i] |= SimState.FLAG_MIGRATE
+		sim.migrate_cells.append(i)
+		marked += 1
+
+
+static func _is_edge(state: SimState, i: int) -> bool:
+	for d in 6:
+		var nb := state.grid.neighbors[i * 6 + d]
+		if nb >= 0 and state.biomass[nb] == 0 and not state.is_wall(nb):
+			return true
+	return false
 
 
 ## Nachbar-Pilzfeld mit der meisten Biomasse, das nach der Abgabe noch die

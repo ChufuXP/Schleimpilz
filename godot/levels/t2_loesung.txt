@@ -1,0 +1,30 @@
+# Lösung für T2 (Labyrinth), erzeugt mit tests/guide.gd: Lockwolke alle 40 Ticks 8 Felder vor die zielnächste Pilzspitze.
+# Erwartet: Pilz erreicht das Vorkommen rechts unten (fein 55,35) vor Tick 1200.
+level = res://levels/t2_labyrinth.txt
+seed = 1
+ticks = 1200
+0 lock 10,9
+40 lock_weg 1
+40 lock 15,14
+80 lock_weg 1
+80 lock 19,18
+120 lock_weg 1
+120 lock 23,18
+160 lock_weg 1
+160 lock 26,21
+200 lock_weg 1
+200 lock 28,27
+240 lock_weg 1
+240 lock 29,31
+280 lock_weg 1
+280 lock 32,34
+320 lock_weg 1
+320 lock 38,33
+360 lock_weg 1
+360 lock 45,31
+400 lock_weg 1
+400 lock 50,31
+440 lock_weg 1
+440 lock 54,32
+480 lock_weg 1
+480 lock 55,35

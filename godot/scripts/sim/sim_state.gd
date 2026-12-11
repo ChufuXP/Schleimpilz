@@ -51,6 +51,7 @@ const FLAG_ANCHOR_LINK := 4 # Verbindung zu einem Anker (S8)
 const FLAG_SEEN := 8        # vom Pilz gesehen (Nebel)
 const FLAG_FRONT := 16      # Pilzfeld an der Wachstumsfront
 const FLAG_DEPOSIT := 32    # Feld eines Nahrungsvorkommens, das noch Nahrung hat
+const FLAG_MIGRATE := 64    # wird zum Wandern abgebaut (F158)
 
 ## Geruch der Nahrungsvorkommen (`scent`), Plan 6.3.
 var scent: PackedInt64Array
