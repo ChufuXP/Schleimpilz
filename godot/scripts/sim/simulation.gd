@@ -38,7 +38,7 @@ var cells_grown := 0
 ## Befehle (Plan 10.1) und Ereignisse (Plan 10.3).
 var commands: Commands
 
-## Werkzeuge (S8): Felder in Wolken, Anker-Verbindung, Änderungszähler des Netzes.
+## Werkzeuge (S8): Felder in Wolken, markierte Ankerfelder (`link_cells`), Änderungszähler des Netzes.
 var lure_cells := PackedInt32Array()
 var repel_cells := PackedInt32Array()
 var link_cells := PackedInt32Array()

@@ -47,7 +47,7 @@ var flags: PackedByteArray
 
 const FLAG_RETRACT := 1     # zum Abbau vorgemerkt
 const FLAG_ANCHOR := 2      # Anker (S8)
-const FLAG_ANCHOR_LINK := 4 # Verbindung zu einem Anker (S8)
+const FLAG_ANCHOR_LINK := 4 # ungenutzt: keine Ankerverbindung (F216)
 const FLAG_SEEN := 8        # vom Pilz gesehen (Nebel)
 const FLAG_FRONT := 16      # Pilzfeld an der Wachstumsfront
 const FLAG_DEPOSIT := 32    # Feld eines Nahrungsvorkommens, das noch Nahrung hat

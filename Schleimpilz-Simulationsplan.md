@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (20. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S7 fertig, Halt nach S7
+Stand: 2026-12-11 (21. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S8 fertig
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -41,6 +41,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F213 | **Pilz ohne Geruch bleibt blind:** Nahrung außerhalb der Geruchsreichweite findet er nicht von selbst. Der Spieler führt ihn mit der Lockwolke. Die Partikel erkunden nicht über den Saum hinaus (6.2). |
 | F214 | **Schleimspur (v9) übernommen:** Wo sich der Pilz zurückgezogen hat, wächst er nur gelockt wieder hin. Die Spur verblasst nach 50 Prototyp-Ticks (≈ 10 s, Balance-Wert). |
 | F215 | Nach S7: **erst mit S8 weitermachen**; die Messung am PC des Nutzers folgt später, danach Entscheidung über weitere Leistungsmaßnahmen (8.3, O9). |
+| F216 | **Anker hält nur sein Feld.** Der Pilz zieht sich von dort nie zurück (kein Abbau, Wandern, Abschrecken, Hunger). Eine Verbindung wird **nicht** gehalten. Reißt das Netz, ist der Teil mit dem Anker der **Hauptteil**, auch wenn er kleiner ist; so legt der Spieler den Hauptteil fest. Im Extrem zieht sich der Pilz ganz auf das Ankerfeld zurück oder bedeckt die ganze Karte. **Ersetzt F120b** und ergänzt F198. |
 
 ---
 
@@ -460,10 +461,10 @@ switch  44,5   door 1  open
 | Nr. | Name | Prüft |
 |---|---|---|
 | T1 | Freifläche | Verdauung, Transport, Adern, Wachstum, Spur ohne Werkzeuge |
-| T2 | Labyrinth | Geruch durch Gänge, Wandern ohne Nahrung, Lockwolke |
+| T2 | Labyrinth | Geruch durch Gänge, Wandern ohne Nahrung, Lockwolke (angelegt, Lösung `t2_loesung.txt`) |
 | T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen |
 | T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne |
-| T5 | Steg | Anker, Verbindung halten, Umzug über einen schmalen Gang |
+| T5 | Steg | Anker (F216), Umzug über einen schmalen Gang, Abschreckwolke (angelegt, Lösung `t5_loesung.txt`) |
 | T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke |
 | T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen |
 | T8 | Prototyp Level 1 | umgewandelte Karte aus dem Prototyp; volle Größe für die Leistungsmessung |
@@ -536,7 +537,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S7) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S8) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -561,6 +562,14 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U17 | Ein Feld mit 0 B behält nur noch die Markierung „Vorkommen“ | |
 | U18 | Aktive Fläche der Spur = Pilzfelder, Saum und 2 weitere Ringe (alles, was ein Partikel ertasten kann), statt Rechteck um den Pilz | Leistung; außerhalb wird die Spur gelöscht |
 | U19 | Wachstum prüft höchstens 8 Kandidaten je Tick | Leistung: Ohne Grenze wurden bei fehlender Biomasse alle Kandidaten durchsucht |
+| U20 | Lockwolke: Stärke je Feld = (Reichweite + 1 − Weg) × 1 000 Spur-Einheiten (10-mal Geruch), nimmt über die Dauer linear ab; Reichweite 12 feine Felder (6 grobe), Dauer 300 Ticks | Locken hat Vorrang (v9) |
+| U21 | Liegt ein Pilzfeld in einer Lockwolke, gilt die volle Ausbreitungsrate (ohne „ohne Wolke −50 %“) | F122 |
+| U22 | Abschreckwolke: kein Wachstum hinein (v9), Spur dort 0; Pilzfelder darin werden sofort abgebaut, wenn das örtlich erlaubt ist (F199) | |
+| U23 | Anker nur auf ein Pilzfeld; Befehle `lock_weg n` usw. zählen ab 1 | |
+| U24 | **Wandern ohne Nahrung** (F158, v9): Steht die Front still, weil Biomasse fehlt, und hängt der Pilz an keiner Nahrung, wird je Tick 1 Randfeld abgebaut, das am weitesten von der Front entfernt ist (nie Anker, Vorkommen, Felder mit Durchfluss, nie zerteilend) | ohne diese Regel verhungert ein Pilz ohne Nahrung als lange Linie |
+| U25 | Fundstück-Art `snack` (Happen): Wert in ganzen N, Standard 200; wird beim ersten Berühren aufgenommen | F169 |
+
+**Stand S8:** T2 und T5 sind per Befehlsliste lösbar (Test `test_levels.gd`). Die Befehlslisten erzeugt `tests/guide.gd` (Lockwolke alle 40 Ticks 8 Felder vor die zielnächste Spitze). Ein Pilz an Nahrung schwankt stark in der Größe (wächst, gibt auf, wächst wieder); das ist für S9–S11 zu beobachten.
 
 **Stand S6:** Zwischen zwei Vorkommen in Riechweite bildet sich eine dünne Ader; ist sie nicht mehr nötig (beide Teile an eigener Nahrung), wird sie abgebaut und das Netz zerfällt in zwei Teile (Wiederanschluss folgt in S9). Ohne Ziel wächst der Pilz mit halber Rate weiter und baut ungenutzte Felder wieder ab; der Rand bleibt löchrig (Schleimspur). Wie viel Fläche entsteht, hängt damit vom Expansionsdrang ab (F122, S8).
 
@@ -570,7 +579,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F216**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F217**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

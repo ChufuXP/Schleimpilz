@@ -146,7 +146,7 @@ static func growth(sim) -> void:
 ## der Pilz nicht an Nahrung („ohne Nahrung wandert der Pilz“), werden hinten Randfelder
 ## abgebaut; ihre Nahrung fließt nach vorn. Hinten = am weitesten von der
 ## Front entfernt (Weg durch den Pilz). Höchstens MIGRATE_PER_TICK Felder je
-## Tick; nie Anker, Verbindung, Vorkommen, Felder mit Durchfluss oder Felder,
+## Tick; nie Ankerfelder, Vorkommen, Felder mit Durchfluss oder Felder,
 ## deren Abbau das Netz zerteilen würde.
 static func _migrate(sim) -> void:
 	var state: SimState = sim.state
@@ -175,7 +175,7 @@ static func _migrate(sim) -> void:
 			if nb >= 0 and biomass[nb] > 0 and not dist.has(nb):
 				dist[nb] = int(dist[i]) + 1
 				queue.append(nb)
-	var skip := SimState.FLAG_FRONT | SimState.FLAG_DEPOSIT | SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK | SimState.FLAG_MIGRATE
+	var skip := SimState.FLAG_FRONT | SimState.FLAG_DEPOSIT | SimState.FLAG_ANCHOR | SimState.FLAG_MIGRATE
 	var marked := 0
 	# Breitensuche-Reihenfolge rückwärts = weiteste zuerst
 	for idx in range(queue.size() - 1, -1, -1):

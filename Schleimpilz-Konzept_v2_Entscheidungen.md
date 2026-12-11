@@ -186,7 +186,7 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 | Nr. | Entscheidung |
 |---|---|
 | F120a | Ein Anker schützt vor **Abbau, Wandern, Abschrecken und Hunger**. Zweck: Brücken für Rätsel-Level (C5). |
-| F120b | Der Anker hält **sein Feld**. Der Pilz hält **immer eine Verbindung** vom Hauptteil dorthin, lässt sie nicht abreißen und baut sie nicht ab. Die Verbindung darf auf minimale Dicke schrumpfen; ihr Weg ist nicht festgelegt, der Pilz darf weiter wandern. |
+| F120b | ~~Der Anker hält **sein Feld**. Der Pilz hält **immer eine Verbindung** vom Hauptteil dorthin, lässt sie nicht abreißen und baut sie nicht ab. Die Verbindung darf auf minimale Dicke schrumpfen; ihr Weg ist nicht festgelegt, der Pilz darf weiter wandern.~~ **Ersetzt durch F216** (Simulationsplan): Der Anker hält nur sein Feld; reißt das Netz, ist der Teil mit dem Anker der Hauptteil. |
 | F120c | Anzahl: **Basiswert 1**, weitere über Boni |
 
 ### 6.4 Expansionsdrang
@@ -373,5 +373,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F216** (F185–F215 im Simulationsplan).
+- Fragenummern fortsetzen ab **F217** (F185–F216 im Simulationsplan).
 

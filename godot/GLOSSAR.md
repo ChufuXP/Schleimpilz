@@ -72,7 +72,6 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Wachstumsguthaben | `growth_budget` | füllt sich mit der Ausbreitungsrate; je 1 B darf ein Feld wachsen | im Code |
 | Startvorrat | `START_FOOD` | Nahrung beim Start | im Code |
 | Ausdünnen | `THIN_MARGIN` | Abbau von Biomasse über der Zieldicke | im Code |
-| Wandern | `migration` | hinten abbauen, vorne aufbauen (F158) | geplant |
 | Wiederanschluss | `reconnect` | abgetrennte Teile wachsen zurück | geplant |
 | Abbau | `FLAG_RETRACT`, `recycling()`, `is_retracting()` | Feld wird zurückgebaut (Recycling) | im Code |
 | Abbaugrenze | `idle_limit` | Ticks bis zum Abbau, je nach Art (ungenutzt, Parallelfeld, erfolglose Front) | im Code |
@@ -110,21 +109,26 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | angebunden | `connected` | Pilz berührt das Vorkommen; Geruch lockt nicht mehr | im Code |
 | Geruch | `scent`, `step_food.gd` | eigene Ebene, wird zur Spur addiert | im Code |
 | Bakterium | `bacterium` | bewegliche Nahrung; im Level-Format `bacteria` | geplant |
-| Fundstück | `pickup` | im Level-Format `item` | geplant |
-| Happen | `snack` | Fundstück mit Nahrung | geplant |
+| Fundstück | `item_cell`, `item_kind`, `item_value` | im Level-Format `item` | im Code |
+| Happen | `snack` | Fundstück mit Nahrung | im Code |
 
 ## Werkzeuge
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Lockwolke | `lure_cloud` | | geplant |
-| Abschreckwolke | `repel_cloud` | | geplant |
-| Reichweite | `range` | | geplant |
-| Dauer | `duration` | | geplant |
-| Anker | `anchor` | | geplant |
-| Ankerverbindung | `anchor_link` | geschützter Weg vom Hauptteil zum Anker | geplant |
-| Expansionsdrang | `expansion_drive` | Stufen `LOW` / `MEDIUM` / `HIGH` | geplant |
-| Übergangszeit | `transition_ticks` | | geplant |
+| Werkzeuge | `step_tools.gd` | Tick-Schritt 8 und Werkzeug-Befehle | im Code |
+| Lockwolke | `lure_center`, `lure_age`, `lure` | Mittelpunkte, Alter, Lockstärke je Feld | im Code |
+| Abschreckwolke | `repel_center`, `repel_age`, `repel` | Mittelpunkte, Alter, 1 = in der Wolke | im Code |
+| gelockt | `is_lured()` | Feld liegt in einer Lockwolke | im Code |
+| Reichweite | `lure_range`, `repel_range` | Rate, Weg um Wände | im Code |
+| Dauer | `lure_duration`, `repel_duration` | Rate in Ticks | im Code |
+| Anker | `anchors`, `FLAG_ANCHOR` | hält nur sein Feld (F216) | im Code |
+| ~~Ankerverbindung~~ | ~~`anchor_link`~~ | entfällt (F216) | – |
+| Expansionsdrang | `drive`, `drive_pending`, `drive_switch_tick` | Stufen 0 niedrig, 1 mittel, 2 hoch | im Code |
+| Übergangszeit | `DRIVE_TRANSITION` | | im Code |
+| Wandern | `_migrate()`, `FLAG_MIGRATE` | hinten abbauen, vorn wachsen (F158) | im Code |
+| angebunden (an Nahrung) | `fed` | ein Pilzfeld liegt auf einem Vorkommen | im Code |
+| Führung | `guide.gd` | Lockwolken-Führung zu einem Ziel, schreibt eine Befehlsliste | im Code |
 
 ## Rätsel
 

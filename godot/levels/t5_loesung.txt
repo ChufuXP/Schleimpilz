@@ -1,0 +1,19 @@
+# Lösung für T5 (Steg): mit der Lockwolke über den Steg (tests/guide.gd), Anker auf das große Vorkommen,
+# dann räumt die Abschreckwolke den Startraum. Erwartet: Pilz nur noch im neuen Raum, Ankerfeld lebt.
+level = res://levels/t5_steg.txt
+seed = 1
+ticks = 1200
+0 lock 17,20
+40 lock_weg 1
+40 lock 27,20
+80 lock_weg 1
+80 lock 35,20
+120 lock_weg 1
+120 lock 42,20
+160 lock_weg 1
+160 lock 50,20
+200 lock_weg 1
+200 lock 52,20
+260 anker 52,20
+400 abschreck 10,20
+720 abschreck 10,20

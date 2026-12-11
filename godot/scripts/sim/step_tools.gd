@@ -7,9 +7,10 @@ extends RefCounted
 ##   über ihre Dauer [V]. Wirkt nur auf Pilzteile in Reichweite.
 ## - Abschreckwolke (F168, F199): gleiche Ausbreitung; Pilzfelder darin werden
 ##   abgebaut, auch mit Durchfluss; kein Wachstum hinein [v9]; Spur dort 0 [V].
-## - Anker (F120): hält sein Feld; der Pilz hält eine Verbindung vom dicksten
-##   Feld seines Teils zum Anker [V] (FLAG_ANCHOR_LINK). Anker und Verbindung
-##   werden nie abgebaut, nur ausgedünnt (minimale Dicke erlaubt, F120b).
+## - Anker (F120a, F216): hält nur sein Feld; es wird nie abgebaut (nur
+##   ausgedünnt), auch nicht durch Wandern, Abschrecken oder Hunger. Eine
+##   Verbindung wird nicht gehalten. Reißt das Netz, ist der Teil mit dem
+##   Anker der Hauptteil (Auswertung in S9).
 ## - Expansionsdrang (F122, F130): Stufe wirkt nach der Übergangszeit.
 ## - Happen (F169): berührt der Pilz das Feld, kommt die Nahrung einmal hinzu.
 
@@ -132,7 +133,7 @@ static func step(sim) -> void:
 	if changed:
 		update_clouds(sim)
 	_update_drive(sim)
-	_update_anchor_links(sim)
+	_update_anchors(sim)
 	_pick_up_items(sim)
 
 
@@ -219,9 +220,8 @@ static func apply_drive(sim) -> void:
 			rate.set_bonus("Expansionsdrang", percent)
 
 
-## Anker und ihre Verbindung (F120b). Neu berechnet, wenn sich das Netz oder
-## die Anker geändert haben.
-static func _update_anchor_links(sim) -> void:
+## Anker markieren (F216). Neu, wenn sich das Netz oder die Anker geändert haben.
+static func _update_anchors(sim) -> void:
 	var state: SimState = sim.state
 	if not sim.anchors_dirty and sim.net_version == sim.links_version:
 		return
@@ -229,35 +229,12 @@ static func _update_anchor_links(sim) -> void:
 	sim.links_version = sim.net_version
 	var flags := state.flags
 	for i in sim.link_cells:
-		flags[i] &= ~(SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK)
+		flags[i] &= ~SimState.FLAG_ANCHOR
 	sim.link_cells = PackedInt32Array()
-	var neighbors := state.grid.neighbors
-	var biomass := state.biomass
 	for a in state.anchors:
-		if biomass[a] <= 0:
-			continue
-		flags[a] |= SimState.FLAG_ANCHOR
-		sim.link_cells.append(a)
-		# Breitensuche vom Anker durch den Pilz; Ziel: dickstes Feld des Teils [V]
-		var parent := {a: -1}
-		var queue := PackedInt32Array([a])
-		var hub := a
-		var k := 0
-		while k < queue.size():
-			var i := queue[k]
-			k += 1
-			if biomass[i] > biomass[hub] or (biomass[i] == biomass[hub] and i < hub):
-				hub = i
-			for d in 6:
-				var nb := neighbors[i * 6 + d]
-				if nb >= 0 and biomass[nb] > 0 and not parent.has(nb):
-					parent[nb] = i
-					queue.append(nb)
-		var x: int = hub
-		while x != a and x >= 0:
-			flags[x] |= SimState.FLAG_ANCHOR_LINK
-			sim.link_cells.append(x)
-			x = parent[x]
+		if state.biomass[a] > 0:
+			flags[a] |= SimState.FLAG_ANCHOR
+			sim.link_cells.append(a)
 
 
 ## Happen (F169): berührt der Pilz das Feld, kommt die Nahrung hinzu.

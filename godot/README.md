@@ -54,6 +54,8 @@ Gleicher Aufruf wie bei den Tests, nur ein anderes Skript:
 | Vorab-Messung (S2) | `-s res://tests/bench.gd -- vorab` |
 | Zustandsbild eines Levels als PNG | `-s res://tests/snapshot.gd -- res://levels/t8_prototyp_level1.txt C:/Temp/t8.png` |
 | Befehlsliste abspielen (Ergebnis: `verlauf.csv`, `ergebnis.txt`, `ende.png`) | `-s res://tests/replay.gd -- BEFEHLSLISTE AUSGABEORDNER` |
+| Pilz mit Lockwolken zu einem Ziel führen und Befehlsliste schreiben | `-s res://tests/guide.gd -- LEVEL ZIEL_X,ZIEL_Y TICKS AUSGABE [ANKER_X,ANKER_Y@TICK]` |
+| Lösung T2 ansehen | `-s res://tests/replay.gd -- res://levels/t2_loesung.txt C:/Temp/t2` |
 
 Eine Befehlsliste ist eine Textdatei, z. B.:
 

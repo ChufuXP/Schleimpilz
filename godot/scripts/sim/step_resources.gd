@@ -314,7 +314,7 @@ static func update_idle(sim) -> void:
 	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
 	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
 	for i in cells:
-		if flags[i] & (SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK):
+		if flags[i] & (SimState.FLAG_ANCHOR):
 			idle[i] = 0
 			continue
 		if state.repel[i] or flags[i] & SimState.FLAG_MIGRATE:
@@ -433,7 +433,7 @@ const THIN_MARGIN := UNIT / 2
 
 ## Abbau vorgemerkter Felder: B → N mit 20 % Verlust (F146, F150).
 ## Vorgemerkt: Felder ohne Energie (F201) und Felder ohne Durchfluss seit
-## IDLE_TICKS (v9). Nie: Anker und ihre Verbindung (F120).
+## IDLE_TICKS (v9). Nie: Ankerfelder (F120a, F216).
 ## Würde der Abbau das Netz zerteilen: ungenutzte Felder bleiben stehen,
 ## Felder ohne Energie sterben, und ihre Biomasse geht verloren (F201).
 static func recycling(sim) -> void:
@@ -445,12 +445,12 @@ static func recycling(sim) -> void:
 	var tclass := state.terrain_class
 	var rate: PackedInt64Array = sim.mods.get_rate("recycling").by_class
 	var limits := state.idle_limit
-	var protect := SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK
+	var protect := SimState.FLAG_ANCHOR
 	var lost := 0
 	var to_remove := PackedInt32Array()
 	for i in sim.slime_cells:
 		var starving: bool = flags[i] & SimState.FLAG_RETRACT != 0
-		# Anker und Verbindung: nie abbauen, nur ausdünnen (F120a, F120b)
+		# Ankerfeld: nie abbauen, nur ausdünnen (F120a, F216)
 		var held: bool = flags[i] & protect != 0
 		if held or (not starving and (idle[i] == 0 or idle[i] < limits[i])):
 			# [V] Ausdünnen: Liegt die Dicke deutlich über dem Ziel (Ader wird
