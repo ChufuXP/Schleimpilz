@@ -23,6 +23,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F193 | **Startwerte:** Werte aus Version 9 werden übernommen und umgerechnet, Lücken bekommen einen gekennzeichneten Vorschlag; alles gesammelt in einer Tabelle (Abschnitt 5.4). |
 | F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
 | F195 | **Rechengenauigkeit:** Mengen in **Zehntausendsteln** (1 B = 10 000), weiterhin nur Ganzzahlen (F188). |
+| F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 | F197 | **Zeitumrechnung:** Alle Tick-Angaben aus Version 9 und Konzept v2 gelten als Prototyp-Ticks (≈ 5 je Sekunde): Mengen je Tick werden halbiert, Dauern verdoppelt. |
 | F198 | **Hauptteil** (F138) ist der zusammenhängende Teil mit der **meisten Biomasse**. |
 | F199 | **Abschreckwolke:** schwächt die Spur **und** merkt Pilzfelder in ihr zum Abbau vor, auch Adern mit Durchfluss. Ausgenommen: Anker mit ihrer Verbindung (F120a) und Felder, deren Abbau das Netz zerteilen würde. |
@@ -32,9 +33,8 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F203 | **Sporenbildung mit fester Dauer:** Nach „Fruchten“ läuft eine feste Zeit ab (Startwert 10 s = 100 Ticks, Balance-Wert). Die Sporenzahl richtet sich nach der Biomasse im Licht **am Ende**. Der Spieler kann währenddessen noch Biomasse nachschieben. **Ersetzt F148** (Dauer abhängig von der Biomasse). |
 | F204 | Die feste Zeit der Sporenbildung (F203) **pausiert**, solange die Biomasse im Licht unter der Mindestmenge liegt (bestätigt F200). |
 | F205 | **Code-Sprache:** Bezeichner (Variablen, Funktionen, Dateien) englisch, Kommentare und Ausgaben deutsch. |
-| F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
 | F206 | Der Plan ist **freigegeben**. Die Umsetzung (S1) beginnt erst nach einer eigenen Freigabe. |
-| F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
+| F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
 
 ---
 
