@@ -50,6 +50,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F222 | **Natürlicher Hunger:** Der Zähler läuft, solange der Pilz **keine Nahrung von außen aufnimmt** (Vorkommen, Happen, Bakterium). Jede Aufnahme setzt ihn zurück und beendet den Hunger (B3). Ersetzt „ohne Verdauung“ in Abschnitt 5. |
 | F223 | **„Fruchten“ aktiv** nur, wenn der Pilz hungert oder vorbereitet ist **und** genug Biomasse im Licht liegt. |
 | F224 | **Biomasse im Licht** (Freigabe „Fruchten“, Halten, Sporenzahl) zählt **nur im Hauptteil**. |
+| F225 | **Bakterium bewegt sich zufällig**, nur auf freie Felder (nie auf Pilz oder Wand), alle 10 Ticks 1 Feld. Fliehen vor dem Pilz ist eine mögliche spätere Steigerung. |
 
 ---
 
@@ -608,7 +609,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F225**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F226**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

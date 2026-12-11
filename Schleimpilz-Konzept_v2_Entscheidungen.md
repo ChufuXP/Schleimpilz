@@ -102,6 +102,7 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F146 | Recycling hat einen festen Verlust (z. B. 1 B → 0,8 N; Wert per Balance). |
 | — | Kette: **N → E → B → (Recycling) → N** |
 | F147 | Nahrungsarten: **feste Vorkommen** und **bewegliche Bakterien** |
+| F225 | Bakterien ziehen **zufällig** auf freie Felder (nie auf Pilz oder Wand). |
 | F151 | Ein Bakterium wird gefressen, wenn es **rundherum von Pilz umgeben** ist. |
 | F158 | Jedes **neue Feld kostet Biomasse**. Ohne Nahrung wandert der Pilz: hinten abbauen (Recycling), vorne aufbauen. |
 
@@ -379,5 +380,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F225** (F185–F224 im Simulationsplan).
+- Fragenummern fortsetzen ab **F226** (F185–F225 im Simulationsplan).
 
