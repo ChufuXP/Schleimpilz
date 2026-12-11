@@ -6,7 +6,9 @@ extends RefCounted
 ## auf denen beim Levelstart Nahrung liegt. Sein Geruch (`scent`) breitet sich
 ## nur durch begehbare Felder aus (wie im Prototyp), Radius = Zahl der groben
 ## Felder des Vorkommens × Rasterfeinheit (Plan 5.4). Er ist zur Quelle hin
-## stärker und verschwindet, wenn das Vorkommen leer ist.
+## stärker und verschwindet, wenn das Vorkommen leer ist oder der Pilz es
+## erreicht hat [V] (dann zieht er sich auf die Nahrung zusammen, statt die
+## ganze Geruchsfläche zu bewachsen).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
@@ -18,6 +20,8 @@ class FoodSource:
 	var scent_cells := PackedInt32Array()
 	var scent_strength := PackedInt32Array()
 	var active := true
+	## Der Pilz berührt das Vorkommen (`connected`): Dann lockt sein Geruch nicht mehr [V].
+	var connected := false
 
 
 ## Findet die Vorkommen und berechnet ihren Geruch (einmal beim Start).
@@ -88,10 +92,16 @@ static func update_scent(sim, force := false) -> void:
 		if not src.active:
 			continue
 		var left := 0
+		var touched := false
 		for i in src.cells:
 			left += state.food[i]
+			if state.biomass[i] > 0:
+				touched = true
 		if left <= 0:
 			src.active = false
+			changed = true
+		if touched != src.connected:
+			src.connected = touched
 			changed = true
 	if not changed:
 		return
@@ -102,7 +112,7 @@ static func update_scent(sim, force := false) -> void:
 				state.flags[i] |= SimState.FLAG_DEPOSIT
 			else:
 				state.flags[i] &= ~SimState.FLAG_DEPOSIT
-		if not src.active:
+		if not src.active or src.connected:
 			continue
 		for k in src.scent_cells.size():
 			state.scent[src.scent_cells[k]] += src.scent_strength[k]

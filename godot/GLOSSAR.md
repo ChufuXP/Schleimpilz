@@ -74,7 +74,12 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Ausdünnen | `THIN_MARGIN` | Abbau von Biomasse über der Zieldicke | im Code |
 | Wandern | `migration` | hinten abbauen, vorne aufbauen (F158) | geplant |
 | Wiederanschluss | `reconnect` | abgetrennte Teile wachsen zurück | geplant |
-| Abbau | `FLAG_RETRACT`, `recycling()` | Feld wird zurückgebaut (Recycling) | im Code |
+| Abbau | `FLAG_RETRACT`, `recycling()`, `is_retracting()` | Feld wird zurückgebaut (Recycling) | im Code |
+| Abbaugrenze | `idle_limit` | Ticks bis zum Abbau, je nach Art (ungenutzt, Parallelfeld, erfolglose Front) | im Code |
+| Schleimspur | `residue` | verlassenes Feld, nur gelockt wieder bewachsen (F214) | im Code |
+| Versorgungsbaum | `transport()` | Nahrung fließt von Quellen zum Bedarf | im Code |
+| Quelle | `SOURCE_MIN` | Feld mit Nahrung über dem eigenen Bedarf | im Code |
+| Vorkommen-Feld | `FLAG_DEPOSIT` | Feld eines Vorkommens mit Nahrung | im Code |
 | Feld aufgeben | `remove_slime()` | | im Code |
 | ungenutzt | `idle` | Ticks ohne Durchfluss | im Code |
 | darf weg, ohne zu trennen | `is_locally_removable()` | örtliche Prüfung (Plan Abschnitt 4) | im Code |
@@ -87,19 +92,22 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Partikel | `particle` | | geplant |
-| Spur | `trail` | Spurkarte | geplant |
-| Tastabstand | `sensor_distance` | | geplant |
-| Saum | `fringe` | erlaubter Rand von 1 Feld um den Pilz | geplant |
-| Spur verteilen | `diffuse` | | geplant |
-| Spur verblassen | `decay` | | geplant |
-| aktive Fläche | `active_area` | Rechteck um den Pilz plus Rand | geplant |
+| Partikel | `particle_cell`, `particle_dir`, `step_particles.gd` | Feld und Richtung je Partikel | im Code |
+| Spur | `trail` | Spurkarte | im Code |
+| Tastabstand | `SENSOR_DISTANCE` | | im Code |
+| Saum | `FRINGE`, `_allowed()` | erlaubter Rand von 1 Feld um den Pilz | im Code |
+| Spur verteilen | `trail_spread` | | im Code |
+| Spur verblassen | `trail_fade` | | im Code |
+| Spur legen | `trail_deposit` | | im Code |
+| Spur im Dunkeln | `trail_dark` | | im Code |
+| aktive Fläche | `active_rect()`, `trail_rect` | Rechteck um den Pilz plus Rand | im Code |
 
 ## Nahrungsquellen
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Nahrungsvorkommen | `food_source` | | geplant |
+| Nahrungsvorkommen | `FoodSource` | | im Code |
+| angebunden | `connected` | Pilz berührt das Vorkommen; Geruch lockt nicht mehr | im Code |
 | Geruch | `scent`, `step_food.gd` | eigene Ebene, wird zur Spur addiert | im Code |
 | Bakterium | `bacterium` | bewegliche Nahrung; im Level-Format `bacteria` | geplant |
 | Fundstück | `pickup` | im Level-Format `item` | geplant |

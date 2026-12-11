@@ -40,6 +40,8 @@ var biomass: PackedInt64Array
 var flow: PackedInt64Array
 ## Ticks ohne nennenswerten Durchfluss (`idle`).
 var idle: PackedInt32Array
+## Abbaugrenze für `idle` je Feld (`idle_limit`), je nach Art des Feldes.
+var idle_limit: PackedInt32Array
 ## Bitfeld je Feld (`flags`), siehe FLAG_*.
 var flags: PackedByteArray
 
@@ -54,6 +56,10 @@ const FLAG_DEPOSIT := 32    # Feld eines Nahrungsvorkommens, das noch Nahrung ha
 var scent: PackedInt64Array
 ## Spur der Partikel (`trail`), Plan 6.3 (ab S6).
 var trail: PackedInt64Array
+## Schleimspur (`residue`, F214): verbleibende Ticks, in denen ein verlassenes
+## Feld nur mit Lockwolke wieder bewachsen wird. Nicht zu verwechseln mit der
+## Partikelspur `trail`.
+var residue: PackedInt32Array
 ## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
 var particle_cell := PackedInt32Array()
 var particle_dir := PackedByteArray()
@@ -82,12 +88,16 @@ func _init(fine_width: int, fine_height: int) -> void:
 	flow.resize(n)
 	idle = PackedInt32Array()
 	idle.resize(n)
+	idle_limit = PackedInt32Array()
+	idle_limit.resize(n)
 	flags = PackedByteArray()
 	flags.resize(n)
 	scent = PackedInt64Array()
 	scent.resize(n)
 	trail = PackedInt64Array()
 	trail.resize(n)
+	residue = PackedInt32Array()
+	residue.resize(n)
 
 
 func is_slime(i: int) -> bool:
@@ -127,9 +137,11 @@ func checksum() -> String:
 	ctx.update(biomass.to_byte_array())
 	ctx.update(flow.to_byte_array())
 	ctx.update(idle.to_byte_array())
+	ctx.update(idle_limit.to_byte_array())
 	ctx.update(flags)
 	ctx.update(scent.to_byte_array())
 	ctx.update(trail.to_byte_array())
+	ctx.update(residue.to_byte_array())
 	var counts := PackedInt64Array([particle_cell.size()])
 	ctx.update(counts.to_byte_array())
 	if not particle_cell.is_empty():   # leere Arrays nimmt HashingContext nicht an

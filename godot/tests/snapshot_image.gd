@@ -41,6 +41,8 @@ static func _cell_color(state: SimState, i: int) -> Color:
 			c = c.lerp(Color8(60, 110, 200), 0.45)
 		SimState.MOISTURE_DRY:
 			c = c.lerp(Color8(220, 200, 150), 0.45)
+	if state.residue[i] > 0:
+		c = c.lerp(Color8(150, 120, 210), 0.6)   # Schleimspur (F214), wie v9 violett
 	if state.food[i] > 0:
 		c = COLOR_FOOD
 	if state.biomass[i] > 0:

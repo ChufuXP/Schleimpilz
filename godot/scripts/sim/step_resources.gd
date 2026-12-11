@@ -22,9 +22,14 @@ const FLOW_SMOOTHING := 30
 
 ## Reserve eines Feldes: Energie für RESERVE_TICKS Ticks Verbrauch (Plan 5.4).
 static func reserve_of(sim, i: int) -> int:
+	return reserve_for(sim, i, sim.state.biomass[i])
+
+
+## Reserve eines Feldes bei Biomasse `b`.
+static func reserve_for(sim, i: int, b: int) -> int:
 	var state: SimState = sim.state
 	var tc: int = state.terrain_class[i]
-	var cost: int = sim.mods.get_rate("upkeep").value(tc) * state.biomass[i] / UNIT
+	var cost: int = sim.mods.get_rate("upkeep").value(tc) * b / UNIT
 	if state.light_of(i) == SimState.LIGHT_BRIGHT:
 		cost += sim.mods.get_rate("bright_cost").value(tc)
 	return cost * SimConfig.ticks(SimConfig.RESERVE_TICKS)
@@ -41,7 +46,12 @@ static func target_of(state: SimState, i: int) -> int:
 ## Energiebedarf eines Feldes: fehlende Reserve plus fehlende Dicke (1 E → 1 B).
 static func energy_need(sim, i: int) -> int:
 	var state: SimState = sim.state
-	var wanted := reserve_of(sim, i) + maxi(0, target_of(state, i) - state.biomass[i])
+	if is_retracting(state, i):
+		return 0   # wird abgebaut: kein Nachschub, keine Verdickung [V]
+	# Reserve für die Dicke, die das Feld erreichen soll, sonst bleibt es knapp darunter.
+	var b := state.biomass[i]
+	var target := target_of(state, i)
+	var wanted := reserve_for(sim, i, maxi(b, target)) + maxi(0, target - b)
 	return maxi(0, wanted - state.energy[i])
 
 
@@ -50,6 +60,13 @@ static func energy_need(sim, i: int) -> int:
 static func supply_need(sim, i: int, digest_rate: int) -> int:
 	var state: SimState = sim.state
 	return clampi(energy_need(sim, i) - state.food[i], 0, digest_rate)
+
+
+## Wird das Feld gerade als ungenutzt abgebaut? Dann verdaut und verdickt es
+## nicht mehr, sonst baut es den recycelten Teil gleich wieder auf [V].
+static func is_retracting(state: SimState, i: int) -> bool:
+	var idle := state.idle[i]
+	return idle > 0 and idle >= state.idle_limit[i]
 
 
 # --- 1 Verdauung -----------------------------------------------------------------
@@ -221,14 +238,11 @@ static func transport(sim) -> void:
 ## - Übrige Felder: Durchfluss unter IDLE_FLOW (Abbau nach IDLE_TICKS) oder
 ##   unter PARALLEL_PERCENT des stärksten Nachbarn („Parallelfeld“, Abbau nach
 ##   PARALLEL_TICKS; bündelt Flächen zu Adern).
-## Die Abbaugrenze je Feld steht danach in `idle_limit`.
-static var idle_limit := PackedInt32Array()
+## Die Abbaugrenze je Feld steht danach in `state.idle_limit`.
 
 static func update_idle(sim) -> void:
 	var state: SimState = sim.state
-	var n := state.grid.cell_count
-	if idle_limit.size() != n:
-		idle_limit.resize(n)
+	var idle_limit := state.idle_limit
 	var flow := state.flow
 	var idle := state.idle
 	var flags := state.flags
@@ -260,7 +274,7 @@ static func update_idle(sim) -> void:
 				max_nb = maxi(max_nb, flow[nb])
 			elif not state.is_wall(nb):
 				edge = true
-				if scent[nb] > 0 or sim.is_lured(nb):
+				if scent[nb] > 0 or state.food[nb] > 0 or sim.is_lured(nb):
 					targeted = true
 		var counts := false
 		if edge:
@@ -288,6 +302,8 @@ static func conversion(sim) -> void:
 	var reserve_ticks := SimConfig.ticks(SimConfig.RESERVE_TICKS)
 	var tclass := state.terrain_class
 	for i in sim.slime_cells:
+		if is_retracting(state, i):
+			continue
 		# [V] Auch über der Zieldicke wird überschüssige Energie zu Biomasse:
 		# Energie fließt nicht (F110), Biomasse lässt sich später recyceln (F150).
 		var missing := maxi(target_of(state, i) - biomass[i], rate[tclass[i]])
@@ -360,9 +376,7 @@ static func recycling(sim) -> void:
 	var idle := state.idle
 	var tclass := state.terrain_class
 	var rate: PackedInt64Array = sim.mods.get_rate("recycling").by_class
-	var limits := idle_limit
-	if limits.size() != state.grid.cell_count:
-		limits.resize(state.grid.cell_count)
+	var limits := state.idle_limit
 	var protect := SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK
 	var lost := 0
 	var to_remove := PackedInt32Array()

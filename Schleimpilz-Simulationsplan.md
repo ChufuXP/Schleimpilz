@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (18. Fassung) · **freigegeben (F206)** · Umsetzung läuft (S1–S5 fertig)
+Stand: 2026-12-11 (19. Fassung) · **freigegeben (F206)** · Umsetzung läuft (S1–S6 fertig)
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -39,6 +39,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F211 | Umsetzung bis S7 selbstständig; fachliche Lücken werden einzeln gefragt, technische Details mit [V] gekennzeichnet. |
 | F212 | **Verdauung nach Bedarf:** Ein Feld verdaut nur so viel, wie es an Energie braucht (fehlende Reserve + Energie zum Verdicken), höchstens die Verdauungsrate. Der Rest bleibt Nahrung und fließt weiter. Ergänzt F109. |
 | F213 | **Pilz ohne Geruch bleibt blind:** Nahrung außerhalb der Geruchsreichweite findet er nicht von selbst. Der Spieler führt ihn mit der Lockwolke. Die Partikel erkunden nicht über den Saum hinaus (6.2). |
+| F214 | **Schleimspur (v9) übernommen:** Wo sich der Pilz zurückgezogen hat, wächst er nur gelockt wieder hin. Die Spur verblasst nach 50 Prototyp-Ticks (≈ 10 s, Balance-Wert). |
 
 ---
 
@@ -511,7 +512,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S5) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S6) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -522,11 +523,20 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U3 | Umwandlungsrate 1 B je Feld und Prototyp-Tick (statt 0,1 B) | mit 0,1 B wuchs die Front zu langsam nach |
 | U4 | Die Pilzfelder hinter den **3 besten Kandidaten** sind die Front: Zieldicke + 1 B, gelten nie als ungenutzt | Nachschub fließt gezielt zu den Spitzen statt an den ganzen Rand (F136) |
 | U5 | Transport: fehlende Reserve zählt 8-fach im Bedarf | Nahrung kommt zuerst zu hungernden Feldern |
-| U6 | Transport: je Kante 1/8 des Druckunterschieds; gibt ein Feld mehr ab, als es hat, werden alle Abgaben anteilig gekürzt | vorher schwappte Nahrung hin und her, und dünne Durchgangsfelder bremsten den Nachschub |
+| U6 | ~~Transport als Druckausgleich~~ → ersetzt durch U11 | |
 | U7 | **Ausdünnen:** liegt ein Feld mehr als 0,5 B über seiner Zieldicke, baut es den Überschuss mit Recyclingrate ab (20 % Verlust) | sonst bleibt Biomasse in dicken Innenfeldern stecken, und die Front steht still |
 | U8 | Ein neues Feld bekommt vom Elternfeld Nahrung für seine Reserve mit | sonst hungert es im nächsten Tick |
 | U9 | Ein Vorkommen gilt als leer, wenn keines seiner Felder mehr Nahrung hat; dann verliert es den Geruch | |
 | U10 | Geruch ist eine eigene Ebene und wird bei der Wahl der Kandidaten zur Spur addiert; Reichweite = Größe des Vorkommens in groben Feldern × 2 feine Felder | |
+| U11 | **Transport als Versorgungsbaum** (wie v9): Quellen sind Felder mit Nahrung über dem eigenen Bedarf. Jedes Feld hängt am dicksten Nachbarn eine Stufe näher an einer Quelle. Bedarf wird nach innen gemeldet (je Kante höchstens Transportrate × Dicke), Nahrung nach außen geliefert; reicht sie nicht, anteilig. Überschuss bleibt liegen. | Beim Druckausgleich verteilte sich die Nahrung über alles, jedes Feld hatte Durchfluss, nichts wurde abgebaut: Flächen statt Adern |
+| U12 | Abbau ungenutzter Felder wie v9: Durchfluss unter der Grenze (15 Prototyp-Ticks), **Parallelfeld** unter 20 % des stärksten Nachbarn (8 Prototyp-Ticks), **erfolglose Front** (Randfeld, Pilz hängt an Nahrung, kein Geruch, kein Durchfluss; 20 Prototyp-Ticks). Felder eines Vorkommens werden nie als ungenutzt abgebaut. | Bündelung zu Adern, Konzentration |
+| U13 | Ein Feld im Abbau verdaut und verdickt nicht mehr | sonst baut es das Recycelte sofort wieder auf (Kreislauf mit 20 % Verlust) |
+| U14 | Ein Feld fordert die Reserve für seine **Zieldicke** an, nicht für die aktuelle | sonst bleibt die Front knapp unter 2 B stehen und wächst nie |
+| U15 | Hat der Pilz ein Vorkommen erreicht, lockt dessen Geruch nicht mehr; die Nahrungsfelder selbst ziehen das Wachstum stark an | sonst bewächst er die ganze Geruchsfläche statt sich auf die Nahrung zusammenzuziehen |
+| U16 | Partikel: Tast-Wert = Spur + Geruch; Spur 100 je Partikel und Tick, dunkel +20 je Tick, verblasst 5 % je Tick (hell 10 %), verteilt 20 % je Tick; aktive Fläche = Rechteck um den Pilz + 5 Felder | Startwerte |
+| U17 | Ein Feld mit 0 B behält nur noch die Markierung „Vorkommen“ | |
+
+**Stand S6:** Zwischen zwei Vorkommen in Riechweite bildet sich eine dünne Ader; ist sie nicht mehr nötig (beide Teile an eigener Nahrung), wird sie abgebaut und das Netz zerfällt in zwei Teile (Wiederanschluss folgt in S9). Ohne Ziel wächst der Pilz mit halber Rate weiter und baut ungenutzte Felder wieder ab; der Rand bleibt löchrig (Schleimspur). Wie viel Fläche entsteht, hängt damit vom Expansionsdrang ab (F122, S8).
 
 **Stand S5:** Ein Pilz in Geruchsreichweite wächst zuverlässig ins Vorkommen (Test `test_grows_into_food`). In T1 ab dem Startfeld findet der Pilz die Nahrung **nicht**: Die Nahrung liegt außerhalb der Geruchsreichweite, und ohne Lockwolke (S8) wächst er dann ziellos und schrumpft. So gewollt (F213).
 
@@ -534,7 +544,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F214**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F215**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

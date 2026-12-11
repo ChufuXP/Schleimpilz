@@ -70,6 +70,7 @@ const IDLE_TICKS := 15                   # Prototyp-Ticks ohne Durchfluss bis Ab
 const PARALLEL_PERCENT := 20             # Parallelfeld: Durchfluss unter 20 % des stärksten Nachbarn (v9)
 const PARALLEL_TICKS := 8                # … wird nach 8 Prototyp-Ticks abgebaut, Bündelung zu Adern (v9)
 const FRONT_GIVE_UP := 20                # erfolglose Front zieht sich nach 20 Prototyp-Ticks zurück (v9)
+const RESIDUE_TICKS := 50               # Schleimspur verblasst nach 50 Prototyp-Ticks (F214, v9-Code)
 
 # --- Werkzeuge (Konzept v2, Abschnitt 6) ---------------------------------------
 

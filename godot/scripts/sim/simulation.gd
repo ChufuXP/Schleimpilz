@@ -36,6 +36,9 @@ var cells_grown := 0
 ## Befehle (Plan 10.1) und Ereignisse (Plan 10.3).
 var commands: Commands
 
+## Felder mit Schleimspur (F214), für das Verblassen ohne Durchlauf aller Felder (F210).
+var residue_cells := PackedInt32Array()
+
 ## Pilzfelder, aufsteigend sortiert.
 var slime_cells := PackedInt32Array()
 var _slime_dirty := false
@@ -85,6 +88,7 @@ func tick() -> void:
 	StepParticles.step(self)            # 6
 	StepGrowth.growth(self)             # 7
 	_refresh_slime_cells()
+	_fade_residue()
 	state.tick += 1
 	for key in stats:
 		totals[key] += stats[key]
@@ -120,7 +124,11 @@ func remove_slime(i: int) -> void:
 	state.biomass[i] = 0
 	state.flow[i] = 0
 	state.idle[i] = 0
+	state.idle_limit[i] = 0
 	state.flags[i] &= SimState.FLAG_DEPOSIT
+	if state.residue[i] == 0:
+		residue_cells.append(i)
+	state.residue[i] = SimConfig.ticks(SimConfig.RESIDUE_TICKS)
 	_slime_dirty = true
 
 
@@ -150,6 +158,19 @@ func is_locally_removable(i: int) -> bool:
 			arcs += 1
 		prev = here
 	return arcs <= 1
+
+
+## Schleimspur verblasst um einen Tick; bewachsene Felder verlieren sie sofort.
+func _fade_residue() -> void:
+	var kept := PackedInt32Array()
+	for i in residue_cells:
+		if state.biomass[i] > 0:
+			state.residue[i] = 0
+			continue
+		state.residue[i] -= 1
+		if state.residue[i] > 0:
+			kept.append(i)
+	residue_cells = kept
 
 
 func _refresh_slime_cells() -> void:

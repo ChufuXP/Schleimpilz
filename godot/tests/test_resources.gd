@@ -46,18 +46,28 @@ func test_mass_balance() -> void:
 
 
 func test_food_reaches_far_end() -> void:
+	# Kürzer als die Wartezeit der erfolglosen Front (v9: 20 Prototyp-Ticks):
+	# Solange die Linie steht, wird sie bis zum Ende versorgt.
 	var sim := _line_sim()
 	var g := sim.state.grid
-	var food_before := SimState.total(sim.state.food)
-	_run(sim, 400)
-	check(SimState.total(sim.state.food) < food_before, "Nahrung wurde verbraucht")
+	_run(sim, 30)
 	for col in range(LINE_FROM, LINE_TO + 1):
 		var i := g.index(col, 20)
 		check(sim.state.biomass[i] > 0, "Feld in Spalte %d lebt" % col)
 		check(sim.state.energy[i] > 0, "Feld in Spalte %d hat Energie" % col)
 		check(sim.state.flags[i] & SimState.FLAG_RETRACT == 0, "Feld in Spalte %d hungert nicht" % col)
 	var far := g.index(LINE_FROM, 20)
-	check(sim.state.food[far] > 0 or sim.state.flow[far] > 0, "Nahrung kommt am fernen Ende an")
+	check(sim.state.flow[far] > 0, "Nahrung kommt am fernen Ende an")
+
+
+func test_dead_end_retracts_to_food() -> void:
+	# v9 „Konzentration“: Hängt der Pilz an Nahrung, zieht sich eine Sackgasse
+	# ohne Geruch zurück; der Teil an der Nahrung bleibt.
+	var sim := _line_sim()
+	var g := sim.state.grid
+	_run(sim, 600)
+	check(sim.state.biomass[g.index(LINE_FROM, 20)] == 0, "fernes Ende ist abgebaut")
+	check(sim.state.biomass[g.index(LINE_TO, 20)] > 0, "Feld an der Nahrung lebt")
 
 
 func test_vein_thickens_near_food() -> void:

@@ -2,7 +2,8 @@ extends RefCounted
 ## Wachstum (`growth`), Tick-Schritt 7 (Simulationsplan Abschnitt 4).
 ##
 ## - Kandidaten: begehbare Felder neben dem Pilz, ohne Pilz. Ins Trockene nur
-##   mit Lockwolke (F156; Wolken folgen in S8, bis dahin nie).
+##   mit Lockwolke (F156; Wolken folgen in S8, bis dahin nie). Ebenso Felder
+##   mit Schleimspur, die der Pilz vor Kurzem verlassen hat (F214).
 ## - Die Ausbreitungsrate ist eine Höchstgeschwindigkeit (F158). Sie füllt ein
 ##   Wachstumsguthaben (`budget`) auf; je volle Einheit darf ein Feld wachsen.
 ## - Gewählt wird der Kandidat mit der stärksten Spur (Geruch + Spur, F179).
@@ -27,6 +28,8 @@ const BUDGET_CAP_CELLS := 3
 const TIE_BREAK := 64
 ## Zahl der Wachstumsspitzen, zu denen der Nachschub fließt [V].
 const TIPS := 3
+## Zug eines Nahrungsfeldes in Spur-Einheiten [V] (v9: scoreFood).
+const FOOD_PULL := 10_000
 
 
 static func growth(sim) -> void:
@@ -48,6 +51,8 @@ static func growth(sim) -> void:
 				continue
 			if state.moisture_of(nb) == SimState.MOISTURE_DRY and not sim.is_lured(nb):
 				continue
+			if state.residue[nb] > 0 and not sim.is_lured(nb):
+				continue   # Schleimspur: nur gelockt (F214)
 			candidates[nb] = true
 	if candidates.is_empty():
 		return
@@ -63,7 +68,10 @@ static func growth(sim) -> void:
 	var rng = sim.rng_growth
 	for k in keys.size():
 		var c: int = keys[k]
-		scores[k] = (state.scent[c] + state.trail[c]) * TIE_BREAK + rng.next_int(TIE_BREAK)
+		var pull := state.scent[c] + state.trail[c]
+		if state.food[c] > 0:
+			pull += FOOD_PULL   # Nahrungsfeld selbst: immer zuerst bewachsen [v9]
+		scores[k] = pull * TIE_BREAK + rng.next_int(TIE_BREAK)
 
 	# Wachstumsspitzen: die TIPS besten Kandidaten. Ihre Pilz-Nachbarn sind die
 	# Front und bekommen den Nachschub (F136) [V].
