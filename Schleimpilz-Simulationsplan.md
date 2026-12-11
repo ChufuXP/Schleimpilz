@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (10. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (11. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -30,6 +30,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F201 | **Feld ohne Energie:** wird geordnet abgebaut (Recycling). Würde der Abbau das Netz zerteilen, **stirbt** das Feld, und seine Biomasse geht verloren (wie Version 9). |
 | F202 | **Verdauung ohne Verlust:** 1 N → 1 E. Einziger Verlust in der Kette bleibt das Recycling (F146). |
 | F203 | **Sporenbildung mit fester Dauer:** Nach „Fruchten“ läuft eine feste Zeit ab (Startwert 10 s = 100 Ticks, Balance-Wert). Die Sporenzahl richtet sich nach der Biomasse im Licht **am Ende**. Der Spieler kann währenddessen noch Biomasse nachschieben. **Ersetzt F148** (Dauer abhängig von der Biomasse). |
+| F204 | Die feste Zeit der Sporenbildung (F203) **pausiert**, solange die Biomasse im Licht unter der Mindestmenge liegt (bestätigt F200). |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
