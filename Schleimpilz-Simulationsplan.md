@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (11. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (12. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -31,6 +31,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F202 | **Verdauung ohne Verlust:** 1 N → 1 E. Einziger Verlust in der Kette bleibt das Recycling (F146). |
 | F203 | **Sporenbildung mit fester Dauer:** Nach „Fruchten“ läuft eine feste Zeit ab (Startwert 10 s = 100 Ticks, Balance-Wert). Die Sporenzahl richtet sich nach der Biomasse im Licht **am Ende**. Der Spieler kann währenddessen noch Biomasse nachschieben. **Ersetzt F148** (Dauer abhängig von der Biomasse). |
 | F204 | Die feste Zeit der Sporenbildung (F203) **pausiert**, solange die Biomasse im Licht unter der Mindestmenge liegt (bestätigt F200). |
+| F205 | **Code-Sprache:** Bezeichner (Variablen, Funktionen, Dateien) englisch, Kommentare und Ausgaben deutsch. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -100,7 +101,7 @@ Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szene
 
 **Aufruf (Beispiel Windows):** `Godot_v4.7-stable_win64_console.exe --headless --path godot -s res://tests/run_tests.gd`. Die genaue Anleitung kommt mit dem Code, Schritt für Schritt.
 
-**Code-Sprache [V]:** Bezeichner in Englisch (Godot-Konvention), Kommentare und Ausgaben auf Deutsch.
+**Code-Sprache (F205):** Bezeichner englisch, Kommentare und Ausgaben deutsch.
 
 **Hinweis:** Godot ließ sich in dieser Claude-Umgebung jetzt herunterladen (Version 4.7 geprüft, Stand heute). Claude kann die Tests dann selbst ohne Fenster laufen lassen. Ob Godot hier tatsächlich läuft, ist **noch nicht geprüft**.
 
@@ -502,5 +503,5 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 | O7 | **Level-Details feiner als ein grobes Feld** (F191) | erst bei Bedarf eine zusätzliche feine Ebene im Format |
 | O8 | ~~Verdauung~~ | entschieden: F202 |
 | O9 | **C++ (GDExtension)**, falls GDScript zu langsam ist | erst nach der Messung in S7 entscheiden |
-| O10 | **Code-Sprache:** Bezeichner Englisch, Kommentare Deutsch? | ja |
+| O10 | ~~Code-Sprache~~ | entschieden: F205 |
 | O11 | ~~Sporenzahl~~ | entschieden: F203 |
