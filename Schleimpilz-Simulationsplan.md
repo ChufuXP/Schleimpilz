@@ -53,6 +53,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F225 | **Bakterium bewegt sich zufällig**, nur auf freie Felder (nie auf Pilz oder Wand), alle 10 Ticks 1 Feld. Fliehen vor dem Pilz ist eine mögliche spätere Steigerung. |
 | F226 | **Eingekreist** ist ein Bakterium, wenn es **nirgends mehr hinziehen kann**: Jedes Nachbarfeld ist Pilz oder Wand (auch geschlossene Tür). Dann wird es gefressen (F151). |
 | F227 | **Bakterien riechen schwach:** wie ein Vorkommen aus 1 grobem Feld (2 feine Felder weit); der Geruch zieht mit. |
+| F228 | **Ungenutztes Aderfeld, dessen Abbau das Netz zerteilen würde:** gilt nicht als „im Abbau“, bleibt versorgt und hält die Verbindung als dünne Ader (statt zu verhungern und zu sterben, F201). Ersetzt U13 für diese Felder. **Umsetzung offen:** Die örtliche Prüfung hält in Netzen mit Maschen jedes Feld für unverzichtbar (siehe Stand nach S13). |
 
 ---
 
@@ -601,6 +602,8 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U43 | Nass +50 % Ausbreitung: Das Guthaben gilt für den ganzen Pilz; ein neues Feld auf nassem Boden kostet dafür nur 1 / 1,5 Feld Guthaben | die Ausbreitung ist eine Rate des ganzen Pilzes, der Bonus hängt am Feld |
 | U44 | Referenz-Prüfsummen: T1, T3, T8 je 300 Ticks ohne Befehle, T2, T4, T5, T6, T7 mit ihrer Lösung; gespeichert in `tests/pruefsummen.txt` | Plan 3.6, Abschluss S13 |
 
+**Stand nach S13 (Untersuchung):** Alle 22 Risse in den Lösungen von T2, T5 und T6 kamen von Feldern, die ungenutzt waren, nicht abgebaut werden durften (zerteilend), als „im Abbau“ keine Energie bekamen (U13) und deshalb starben (F201). Ein Pilz an Nahrung (T4, ohne Befehle) schwankt nach dem Einschwingen um ±10 %; je 50 Ticks wachsen rund 35 Felder und werden ebenso viele abgebaut; einmal schrumpfte er um 29 % (Ursache nicht geprüft). Ein erster Einbau von F228 zeigte: Die örtliche Prüfung „darf weg, ohne zu trennen“ hält in Netzen mit Maschen jedes Feld für unverzichtbar; in T5 räumt die Abschreckwolke den Startraum dann nicht mehr (33 von 33 Feldern gehalten). Der Einbau ist zurückgenommen, bis die Prüfung geklärt ist.
+
 **Stand S13:** Alle Gelände-Wirkungen sind im Code; neu war nur „nass: Ausbreitung +50 %“ (U43). T3 angelegt, 7 Tests in `test_terrain.gd`. Alle Test-Level laufen (`test_checksums.gd`), die Prüfsummen stimmen auch, wenn vorher andere Level im selben Prozess liefen. Dabei gefunden und behoben: Eine statische Hilfsliste der Partikel passte nicht, wenn nacheinander Level verschiedener Größe liefen. **Offen:** derselbe Test unter Windows (Prüfsumme Windows = Linux). 89 Tests. Messung (Cloud, T8): Dauerlauf ~550 Pilzfelder 9,9 ms Mittel / 20,3 ms Höchst (S7: ~480 Felder 6,6 ms); volle Abdeckung ~1 860 Felder 16,7 ms / 23,3 ms (S7: 17,4 ms). Ziel 5 ms weiter nicht erreicht.
 
 **Stand S12:** T7 ist per Befehlsliste lösbar (`t7_loesung.txt`, Test in `test_levels.gd`): Mit der Lockwolke in die drei Sackgassen geführt, frisst der Pilz die Bakterien bei Tick 169, 357 und 507. 7 Tests in `test_bacteria.gd` (Laden, Ziehen nur auf freie Felder, Einkreisen, Wand zählt mit, Flucht durch eine Lücke, Geruch zieht mit, kein Wachstum auf das Bakterium). Das Zustandsbild zeigt Bakterien noch nicht.
@@ -621,7 +624,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F228**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F229**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
