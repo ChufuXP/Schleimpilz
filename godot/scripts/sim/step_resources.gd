@@ -18,10 +18,6 @@ const IDLE_FLOW := UNIT * 5 / 100 * SimConfig.PROTOTYPE_TICKS_PER_SECOND / SimCo
 ## Glättung des Durchflusses in Prozent (v9: 0,3).
 const FLOW_SMOOTHING := 30
 
-## Hilfs-Arrays für den Transport, einmal angelegt und wiederverwendet.
-static var _delta := PackedInt64Array()
-static var _moved := PackedInt64Array()
-static var _pressure := PackedInt64Array()
 
 
 ## Reserve eines Feldes: Energie für RESERVE_TICKS Ticks Verbrauch (Plan 5.4).
@@ -49,19 +45,11 @@ static func energy_need(sim, i: int) -> int:
 	return maxi(0, wanted - state.energy[i])
 
 
-## Bedarf für den Transport [V]: Fehlende Reserve zählt RESERVE_WEIGHT-fach,
-## fehlende Dicke einfach. So kommt Nahrung zuerst zu hungernden Feldern und
-## wird nicht schon unterwegs vollständig zum Verdicken verbraucht.
-const RESERVE_WEIGHT := 8
-
-static func transport_need(sim, i: int) -> int:
+## Bedarf eines Feldes für den Transport: was ihm an Energie fehlt und nicht
+## schon als Nahrung im Feld liegt, höchstens die Verdauungsrate je Tick.
+static func supply_need(sim, i: int, digest_rate: int) -> int:
 	var state: SimState = sim.state
-	var e := state.energy[i]
-	var reserve := reserve_of(sim, i)
-	var thickness := maxi(0, target_of(state, i) - state.biomass[i])
-	var reserve_missing := maxi(0, reserve - e)
-	var spare := maxi(0, e - reserve)
-	return reserve_missing * RESERVE_WEIGHT + maxi(0, thickness - spare)
+	return clampi(energy_need(sim, i) - state.food[i], 0, digest_rate)
 
 
 # --- 1 Verdauung -----------------------------------------------------------------
@@ -92,93 +80,199 @@ static func digestion(sim) -> void:
 
 # --- 2 Transport -------------------------------------------------------------------
 
-## Nur Nahrung fließt (F110). Druck je Feld = Nahrung − Bedarf (F136).
-## Über jede Kante fließt ein Achtel des Druckunterschieds [V] (stabil auch bei
-## sechs Nachbarn, kein Hin- und Herschwappen), höchstens Transportrate ×
-## Biomasse des dünneren Feldes (v9). Will ein Feld insgesamt mehr abgeben, als
-## es Nahrung hat, werden alle seine Abgaben anteilig gekürzt [V].
-const EDGE_SHARE := 8
+## Nur Nahrung fließt (F110), und nur dorthin, wo Bedarf ist (F136) [v9, umgebaut]:
+##
+## 1. Quellen sind Felder mit Nahrung über dem eigenen Bedarf (mindestens
+##    SOURCE_MIN), z. B. Felder auf einem Vorkommen.
+## 2. Breitensuche von allen Quellen durch den Pilz. Jedes Feld hängt an einem
+##    Nachbarn, der eine Stufe näher an einer Quelle liegt; davon am dicksten
+##    (Gleichstand: kleinste Nummer). So entsteht ein Versorgungsbaum.
+## 3. Von außen nach innen: Jedes Feld meldet seinen Bedarf plus den Bedarf
+##    aller Felder dahinter an sein Elternfeld, höchstens so viel, wie die Kante
+##    tragen kann (Transportrate × Biomasse des dünneren Feldes, v9).
+## 4. Von innen nach außen: Die Quellen geben ab, höchstens ihren Überschuss.
+##    Reicht es nicht, bekommen alle anteilig weniger.
+##
+## Nahrung bleibt so auf dem Vorkommen liegen, bis sie gebraucht wird, und der
+## Durchfluss sammelt sich auf wenigen dicken Wegen: Daraus werden Adern;
+## Felder ohne Durchfluss werden abgebaut. Überschuss wird nicht verteilt.
+const SOURCE_MIN := UNIT / 4
 
-static var _edge_from := PackedInt32Array()
-static var _edge_to := PackedInt32Array()
-static var _edge_amount := PackedInt64Array()
-static var _out := PackedInt64Array()
+static var _order := PackedInt32Array()
+static var _parent := PackedInt32Array()
+static var _dist := PackedInt32Array()
+static var _need := PackedInt64Array()
+static var _agg := PackedInt64Array()
+static var _got := PackedInt64Array()
+static var _surplus := PackedInt64Array()
+static var _root := PackedInt32Array()
+
 
 static func transport(sim) -> void:
 	var state: SimState = sim.state
 	var n := state.grid.cell_count
-	if _delta.size() != n:
-		_delta.resize(n)
-		_moved.resize(n)
-		_pressure.resize(n)
-		_out.resize(n)
-		_delta.fill(0)
-		_moved.fill(0)
-		_out.fill(0)
+	if _parent.size() != n:
+		_parent.resize(n)
+		_dist.resize(n)
+		_need.resize(n)
+		_agg.resize(n)
+		_got.resize(n)
+		_surplus.resize(n)
+		_root.resize(n)
+		_dist.fill(-1)
 	var food := state.food
 	var biomass := state.biomass
 	var flow := state.flow
-	var idle := state.idle
-	var flags := state.flags
 	var tclass := state.terrain_class
 	var neighbors := state.grid.neighbors
 	var rate: PackedInt64Array = sim.mods.get_rate("transport").by_class
+	var digest: PackedInt64Array = sim.mods.get_rate("digestion").by_class
 	var cells: PackedInt32Array = sim.slime_cells
+
+	# 1 Bedarf und Quellen
+	_order.resize(0)
 	for i in cells:
-		_pressure[i] = food[i] - transport_need(sim, i)
-	# Durchgang 1: gewünschte Mengen je Kante (immer vom höheren zum niedrigeren Druck)
-	_edge_from.resize(0)
-	_edge_to.resize(0)
-	_edge_amount.resize(0)
-	for i in cells:
+		var own := energy_need(sim, i)
+		_need[i] = clampi(own - food[i], 0, digest[tclass[i]])
+		_agg[i] = 0
+		_got[i] = 0
+		_surplus[i] = 0
+		_parent[i] = -1
+		_dist[i] = -1
+		if food[i] - own >= SOURCE_MIN:
+			_surplus[i] = food[i] - own
+			_need[i] = 0
+			_dist[i] = 0
+			_order.append(i)
+
+	# 2 Versorgungsbaum (Breitensuche, Felder in aufsteigender Reihenfolge)
+	var k := 0
+	while k < _order.size():
+		var i := _order[k]
+		k += 1
 		var base := i * 6
 		for d in 6:
 			var nb := neighbors[base + d]
-			if nb <= i or biomass[nb] <= 0:
+			if nb < 0 or biomass[nb] <= 0 or _dist[nb] >= 0:
 				continue
-			var src := i
-			var dst := nb
-			var diff := _pressure[i] - _pressure[nb]
-			if diff < 0:
-				src = nb
-				dst = i
-				diff = -diff
-			var amount := diff / EDGE_SHARE
-			var cap := mini(rate[tclass[i]], rate[tclass[nb]]) * mini(biomass[i], biomass[nb]) / UNIT
-			amount = mini(amount, mini(cap, food[src]))
-			if amount <= 0:
-				continue
-			_edge_from.append(src)
-			_edge_to.append(dst)
-			_edge_amount.append(amount)
-			_out[src] += amount
-	# Durchgang 2: anteilig kürzen, wo mehr abgehen soll, als da ist
-	for k in _edge_amount.size():
-		var src := _edge_from[k]
-		var amount := _edge_amount[k]
-		if _out[src] > food[src]:
-			amount = amount * food[src] / _out[src]
-		if amount <= 0:
+			_dist[nb] = _dist[i] + 1
+			_order.append(nb)
+	for idx in range(_order.size()):
+		var i := _order[idx]
+		if _dist[i] == 0:
 			continue
-		var dst := _edge_to[k]
-		_delta[src] -= amount
-		_delta[dst] += amount
-		_moved[src] += amount
-		_moved[dst] += amount
+		var best := -1
+		var base := i * 6
+		for d in 6:
+			var nb := neighbors[base + d]
+			if nb < 0 or biomass[nb] <= 0 or _dist[nb] != _dist[i] - 1:
+				continue
+			if best < 0 or biomass[nb] > biomass[best] or (biomass[nb] == biomass[best] and nb < best):
+				best = nb
+		_parent[i] = best
+
+	# 3 Bedarf nach innen melden
+	for idx in range(_order.size() - 1, -1, -1):
+		var i := _order[idx]
+		_agg[i] += _need[i]
+		var p := _parent[i]
+		if p < 0:
+			continue
+		var cap := mini(rate[tclass[i]], rate[tclass[p]]) * mini(biomass[i], biomass[p]) / UNIT
+		_agg[i] = mini(_agg[i], cap)
+		_agg[p] += _agg[i]
+
+	# 4 Nach außen liefern. _got = was ein Feld für sich und die Felder dahinter bekommt.
+	for idx in range(_order.size()):
+		var i := _order[idx]
+		var p := _parent[i]
+		if p < 0:
+			# Quelle: gibt höchstens ihren Überschuss. Abgezogen wird bei der
+			# Lieferung, damit durch Abrunden keine Nahrung verloren geht.
+			_root[i] = i
+			_got[i] = mini(_surplus[i], _agg[i])
+			flow[i] += (_got[i] - flow[i]) * FLOW_SMOOTHING / 100
+			continue
+		_root[i] = _root[p]
+		# Anteil am Elternfeld: was die Eltern bekommen haben, anteilig zu ihrem Bedarf
+		var parent_agg := _agg[p]
+		var share := _agg[i]
+		if parent_agg > 0 and _got[p] < parent_agg:
+			share = _agg[i] * _got[p] / parent_agg
+		_got[i] = share
+		var own := _need[i]
+		if _agg[i] > 0 and share < _agg[i]:
+			own = _need[i] * share / _agg[i]
+		food[i] += own
+		food[_root[i]] -= own
+		flow[i] += (share - flow[i]) * FLOW_SMOOTHING / 100
+	# Felder, die keine Quelle erreichen, haben keinen Durchfluss.
 	for i in cells:
-		food[i] += _delta[i]
-		# Durchfluss: was durch das Feld geht, zählt halb hinein und halb hinaus.
-		var raw := _moved[i] >> 1
-		flow[i] += (raw - flow[i]) * FLOW_SMOOTHING / 100
-		# [V] Frontfelder gelten nie als ungenutzt: Abgebaut wird hinten,
-		# das Material fließt nach vorne (Wandern, F158).
-		if flow[i] < IDLE_FLOW and food[i] < IDLE_FLOW and not (flags[i] & SimState.FLAG_FRONT):
-			idle[i] += 1
-		else:
+		if _dist[i] < 0:
+			flow[i] -= flow[i] * FLOW_SMOOTHING / 100
+	update_idle(sim)
+
+
+## Zähler für ungenutzte Felder (`idle`), wie Version 9:
+## - Felder eines Vorkommens zählen nie.
+## - Randfelder (mit freiem Nachbarn): nur wenn der Pilz an Nahrung hängt, das
+##   Feld nichts trägt und weder es noch ein Nachbar Geruch hat („erfolglose
+##   Front“, Abbau nach FRONT_GIVE_UP).
+## - Übrige Felder: Durchfluss unter IDLE_FLOW (Abbau nach IDLE_TICKS) oder
+##   unter PARALLEL_PERCENT des stärksten Nachbarn („Parallelfeld“, Abbau nach
+##   PARALLEL_TICKS; bündelt Flächen zu Adern).
+## Die Abbaugrenze je Feld steht danach in `idle_limit`.
+static var idle_limit := PackedInt32Array()
+
+static func update_idle(sim) -> void:
+	var state: SimState = sim.state
+	var n := state.grid.cell_count
+	if idle_limit.size() != n:
+		idle_limit.resize(n)
+	var flow := state.flow
+	var idle := state.idle
+	var flags := state.flags
+	var biomass := state.biomass
+	var scent := state.scent
+	var neighbors := state.grid.neighbors
+	var cells: PackedInt32Array = sim.slime_cells
+	var fed := false
+	for i in cells:
+		if flags[i] & SimState.FLAG_DEPOSIT:
+			fed = true
+			break
+	var unused_limit := SimConfig.ticks(SimConfig.IDLE_TICKS)
+	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
+	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
+	for i in cells:
+		if flags[i] & SimState.FLAG_DEPOSIT:
 			idle[i] = 0
-		_delta[i] = 0
-		_moved[i] = 0
-		_out[i] = 0
+			continue
+		var edge := false
+		var targeted: bool = scent[i] > 0 or sim.is_lured(i)
+		var max_nb := 0
+		var base := i * 6
+		for d in 6:
+			var nb := neighbors[base + d]
+			if nb < 0:
+				continue
+			if biomass[nb] > 0:
+				max_nb = maxi(max_nb, flow[nb])
+			elif not state.is_wall(nb):
+				edge = true
+				if scent[nb] > 0 or sim.is_lured(nb):
+					targeted = true
+		var counts := false
+		if edge:
+			counts = fed and not targeted and flow[i] < 2 * IDLE_FLOW
+			idle_limit[i] = front_limit
+		elif flow[i] < IDLE_FLOW:
+			counts = true
+			idle_limit[i] = unused_limit
+		elif max_nb > 4 * IDLE_FLOW and flow[i] * 100 < max_nb * SimConfig.PARALLEL_PERCENT:
+			counts = true
+			idle_limit[i] = parallel_limit
+		idle[i] = idle[i] + 1 if counts else 0
 
 
 # --- 3 Umwandlung ------------------------------------------------------------------
@@ -266,7 +360,9 @@ static func recycling(sim) -> void:
 	var idle := state.idle
 	var tclass := state.terrain_class
 	var rate: PackedInt64Array = sim.mods.get_rate("recycling").by_class
-	var idle_limit := SimConfig.ticks(SimConfig.IDLE_TICKS)
+	var limits := idle_limit
+	if limits.size() != state.grid.cell_count:
+		limits.resize(state.grid.cell_count)
 	var protect := SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK
 	var lost := 0
 	var to_remove := PackedInt32Array()
@@ -274,7 +370,7 @@ static func recycling(sim) -> void:
 		if flags[i] & protect:
 			continue
 		var starving: bool = flags[i] & SimState.FLAG_RETRACT != 0
-		if not starving and idle[i] < idle_limit:
+		if not starving and (idle[i] == 0 or idle[i] < limits[i]):
 			# [V] Ausdünnen: Liegt die Dicke deutlich über dem Ziel (Ader wird
 			# nicht mehr gebraucht), wird der Überschuss recycelt und fließt
 			# dorthin, wo Nahrung gebraucht wird (z. B. zur Front).

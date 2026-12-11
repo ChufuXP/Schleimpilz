@@ -5,7 +5,8 @@ extends RefCounted
 ## Bearbeitet werden nur aktive Felder (F210): die Liste der Pilzfelder
 ## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
 ##
-## Stand S5: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Wachstum (7).
+## Stand S6: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Partikel und
+## Spur (6), Wachstum (7).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
@@ -13,6 +14,7 @@ const Modifiers := preload("res://scripts/sim/modifiers.gd")
 const StepResources := preload("res://scripts/sim/step_resources.gd")
 const StepFood := preload("res://scripts/sim/step_food.gd")
 const StepGrowth := preload("res://scripts/sim/step_growth.gd")
+const StepParticles := preload("res://scripts/sim/step_particles.gd")
 const Rng := preload("res://scripts/sim/rng.gd")
 const Commands := preload("res://scripts/sim/commands.gd")
 
@@ -24,6 +26,9 @@ const STREAM_GROWTH := 3
 var state: SimState
 var mods: Modifiers
 var rng_growth: Rng
+var rng_particles: Rng
+## Aktive Fläche der Spur aus dem letzten Tick (Plan 6.3).
+var trail_rect := PackedInt32Array()
 var food_sources: Array = []
 ## Wachstumsguthaben in UNIT (je volle Einheit ein neues Feld).
 var growth_budget := 0
@@ -55,6 +60,7 @@ func _init(start_state: SimState) -> void:
 	state = start_state
 	mods = SimConfig.create_modifiers()
 	rng_growth = Rng.new(state.seed_value, STREAM_GROWTH)
+	rng_particles = Rng.new(state.seed_value, STREAM_PARTICLES)
 	commands = Commands.new()
 	for i in state.grid.cell_count:
 		if state.biomass[i] > 0:
@@ -76,6 +82,7 @@ func tick() -> void:
 	StepResources.upkeep(self)          # 4
 	StepResources.recycling(self)       # 5
 	_refresh_slime_cells()
+	StepParticles.step(self)            # 6
 	StepGrowth.growth(self)             # 7
 	_refresh_slime_cells()
 	state.tick += 1
@@ -113,7 +120,7 @@ func remove_slime(i: int) -> void:
 	state.biomass[i] = 0
 	state.flow[i] = 0
 	state.idle[i] = 0
-	state.flags[i] = 0
+	state.flags[i] &= SimState.FLAG_DEPOSIT
 	_slime_dirty = true
 
 

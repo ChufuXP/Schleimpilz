@@ -97,6 +97,11 @@ static func update_scent(sim, force := false) -> void:
 		return
 	state.scent.fill(0)
 	for src in sim.food_sources:
+		for i in src.cells:
+			if src.active:
+				state.flags[i] |= SimState.FLAG_DEPOSIT
+			else:
+				state.flags[i] &= ~SimState.FLAG_DEPOSIT
 		if not src.active:
 			continue
 		for k in src.scent_cells.size():

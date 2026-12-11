@@ -48,11 +48,15 @@ const FLAG_ANCHOR := 2      # Anker (S8)
 const FLAG_ANCHOR_LINK := 4 # Verbindung zu einem Anker (S8)
 const FLAG_SEEN := 8        # vom Pilz gesehen (Nebel)
 const FLAG_FRONT := 16      # Pilzfeld an der Wachstumsfront
+const FLAG_DEPOSIT := 32    # Feld eines Nahrungsvorkommens, das noch Nahrung hat
 
 ## Geruch der Nahrungsvorkommen (`scent`), Plan 6.3.
 var scent: PackedInt64Array
 ## Spur der Partikel (`trail`), Plan 6.3 (ab S6).
 var trail: PackedInt64Array
+## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
+var particle_cell := PackedInt32Array()
+var particle_dir := PackedByteArray()
 
 var start_cell: int = -1
 var tick: int = 0
@@ -126,4 +130,9 @@ func checksum() -> String:
 	ctx.update(flags)
 	ctx.update(scent.to_byte_array())
 	ctx.update(trail.to_byte_array())
+	var counts := PackedInt64Array([particle_cell.size()])
+	ctx.update(counts.to_byte_array())
+	if not particle_cell.is_empty():   # leere Arrays nimmt HashingContext nicht an
+		ctx.update(particle_cell.to_byte_array())
+		ctx.update(particle_dir)
 	return ctx.finish().hex_encode()

@@ -44,7 +44,9 @@ static func _cell_color(state: SimState, i: int) -> Color:
 	if state.food[i] > 0:
 		c = COLOR_FOOD
 	if state.biomass[i] > 0:
-		c = COLOR_SLIME
+		# Dicke sichtbar machen: 1 B blass, ab 4 B kräftig (Adern).
+		var b := clampf(float(state.biomass[i]) / 10_000.0, 1.0, 4.0)
+		c = COLOR_SLIME.lerp(Color8(255, 250, 200), (4.0 - b) / 3.0 * 0.8)
 	if i == state.start_cell:
 		c = COLOR_START
 	return c

@@ -67,6 +67,9 @@ const NEW_CELL_COST := UNIT              # Biomasse für ein neues Feld (F158)
 const TARGET_B_PER_FLOW := 1             # Zieldicke = 1 B + Durchfluss × Faktor (v9)
 const RESERVE_TICKS := 100               # Prototyp-Ticks Grundverbrauch (v9)
 const IDLE_TICKS := 15                   # Prototyp-Ticks ohne Durchfluss bis Abbau (v9)
+const PARALLEL_PERCENT := 20             # Parallelfeld: Durchfluss unter 20 % des stärksten Nachbarn (v9)
+const PARALLEL_TICKS := 8                # … wird nach 8 Prototyp-Ticks abgebaut, Bündelung zu Adern (v9)
+const FRONT_GIVE_UP := 20                # erfolglose Front zieht sich nach 20 Prototyp-Ticks zurück (v9)
 
 # --- Werkzeuge (Konzept v2, Abschnitt 6) ---------------------------------------
 
@@ -98,6 +101,15 @@ const CELLS_PER_PARTICLE := 10           # [V]
 const MAX_PARTICLES := 2_000             # [V]
 const SENSOR_DISTANCE := 2               # feine Felder [V]
 const FRINGE := 1                        # feine Felder [V]
+const ACTIVE_MARGIN := 5                # Rand der aktiven Fläche um den Pilz, feine Felder [V]
+
+# --- Spur (Plan 6.3) ----------------------------------------------------------------
+
+const TRAIL_DEPOSIT := 100               # Spur je Partikel und Tick [V]
+const TRAIL_DARK := 20                   # Spur je Tick auf dunklen Feldern, weniger als Geruch (F162) [V]
+const TRAIL_FADE := 5                    # Verblassen in % je Tick [V]
+const BRIGHT_FADE_BONUS := 100           # hell: Verblassen +100 % [V]
+const TRAIL_SPREAD := 20                 # Anteil in %, den ein Feld je Tick an die Nachbarn abgibt [V]
 
 # --- Geruch (Plan 6.3) --------------------------------------------------------------
 
@@ -141,4 +153,9 @@ static func create_modifiers() -> Modifiers:
 	m.add("repel_count", "Anzahl Abschreckwolken", CLOUD_COUNT)
 	m.add("repel_duration", "Dauer Abschreckwolke", ticks(CLOUD_DURATION))
 	m.add("anchor_count", "Anzahl Anker", ANCHOR_COUNT)
+	m.add("trail_deposit", "Spur je Partikel", TRAIL_DEPOSIT)
+	m.add("trail_dark", "Spur im Dunkeln", TRAIL_DARK)
+	m.add("trail_fade", "Verblassen der Spur (%)", TRAIL_FADE).set_bonus(
+		"hell", BRIGHT_FADE_BONUS, Modifiers.classes_with_light(1))
+	m.add("trail_spread", "Verteilen der Spur (%)", TRAIL_SPREAD)
 	return m
