@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (7. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (8. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -27,6 +27,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F198 | **Hauptteil** (F138) ist der zusammenhängende Teil mit der **meisten Biomasse**. |
 | F199 | **Abschreckwolke:** schwächt die Spur **und** merkt Pilzfelder in ihr zum Abbau vor, auch Adern mit Durchfluss. Ausgenommen: Anker mit ihrer Verbindung (F120a) und Felder, deren Abbau das Netz zerteilen würde. |
 | F200 | **Sporenbildung:** Fällt die Biomasse im Licht unter die Mindestmenge, **pausiert** der Fortschritt, bis sie wieder erreicht ist. |
+| F201 | **Feld ohne Energie:** wird geordnet abgebaut (Recycling). Würde der Abbau das Netz zerteilen, **stirbt** das Feld, und seine Biomasse geht verloren (wie Version 9). |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -177,7 +178,7 @@ Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen 
 | 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E **[V]**. Unabhängig von der Dicke (F111). |
 | 2 | **Transport** | Nur Nahrung fließt (F110). Jedes Feld hat einen **Bedarf** (Wachstumsfront, Energie unter Reserve, Dicke unter Zieldicke; F136). Über jede Kante zwischen zwei Pilzfeldern fließt N vom Feld mit mehr Überschuss zum Feld mit mehr Bedarf, höchstens `Transportrate × Biomasse des dünneren Feldes` **[v9]**. Der Durchfluss je Feld wird gemessen und geglättet. |
 | 3 | **Umwandlung** | Felder unter ihrer **Zieldicke** (1 B + Durchfluss, **[v9]**) und Felder an der Front, die ein neues Feld anlegen wollen, wandeln E in B um, bis zur Umwandlungsrate, 1 E → 1 B **[v9]**. |
-| 4 | **Verbrauch** | Grundverbrauch je B (F180a), Aufschlag im Hellen (F114a), Biomasseverlust im Trockenen (F156). Hat ein Feld keine Energie mehr, wird es zum Abbau vorgemerkt **[v9]**. |
+| 4 | **Verbrauch** | Grundverbrauch je B (F180a), Aufschlag im Hellen (F114a), Biomasseverlust im Trockenen (F156). Hat ein Feld keine Energie mehr, wird es zum Abbau vorgemerkt; würde der Abbau das Netz zerteilen, stirbt es mit Verlust der Biomasse (F201). |
 | 5 | **Recycling** | Vorgemerkte Felder bauen bis zur Recyclingrate B ab und gewinnen daraus N mit Verlust (F146, F150). Vorgemerkt werden: Felder ohne Durchfluss seit einer Wartezeit **[v9]**, hungernde Felder, das Ende beim Wandern (F158), Felder in einer Abschreckwolke, auch mit Durchfluss (F199). **Nie** abgebaut werden: Anker und ihre Verbindung (F120), Felder, deren Abbau das Netz zerteilen würde **[v9]**. Fällt ein Feld auf 0 B, geht seine restliche Nahrung an ein Nachbar-Pilzfeld **[V]**. |
 | 6 | **Partikel und Spur** | Einflüsse auf die Spur (Nahrungsgeruch, dunkel, Lockwolke stärken; hell, Abschreckwolke schwächen; F179), dann Partikel bewegen und Spur legen, dann Spur verteilen und verblassen lassen (Abschnitt 6). |
 | 7 | **Wachstum** | Kandidaten sind begehbare Felder neben dem Pilz. Ausgeschlossen: Wände, geschlossene Türen, trockene Felder ohne Lockwolke (F156). Es wachsen die Kandidaten mit der stärksten Spur, höchstens so viele, wie die Ausbreitungsrate erlaubt (F158). Ein neues Feld bekommt 1 B von einem Nachbar-Pilzfeld, das genug B hat **[V]**. Fehlt B, steht die Front still. Abgetrennte Teile wachsen zurück zum Hauptteil (F138). |
@@ -494,7 +495,7 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 | O3 | ~~Hauptteil~~ | entschieden: F198 |
 | O4 | ~~Abschreckwolke~~ | entschieden: F199 |
 | O5 | ~~Sporenbildung~~ | entschieden: F200 |
-| O6 | **Feld ohne Energie:** Wird es geordnet abgebaut (wie Version 9), oder stirbt es mit Verlust? | geordneter Abbau, solange das Netz nicht zerteilt wird; sonst Verlust wie Version 9 |
+| O6 | ~~Feld ohne Energie~~ | entschieden: F201 |
 | O7 | **Level-Details feiner als ein grobes Feld** (F191) | erst bei Bedarf eine zusätzliche feine Ebene im Format |
 | O8 | **Verdauung 1 N → 1 E**, ohne Verlust? | ja |
 | O9 | **C++ (GDExtension)**, falls GDScript zu langsam ist | erst nach der Messung in S7 entscheiden |
