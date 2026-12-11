@@ -69,12 +69,14 @@ static func execute(sim, name: String, args: PackedStringArray) -> String:
 				return "schon %d von %d Ankern gesetzt" % [state.anchors.size(), limit]
 			state.anchors.append(cell)
 			sim.anchors_dirty = true
+			sim.anchors_changed_for_parts = true
 		"anker_weg":
 			var k := _number_arg(args[0], state.anchors.size())
 			if k < 0:
 				return "kein Anker Nummer %s" % args[0]
 			state.anchors.remove_at(k)
 			sim.anchors_dirty = true
+			sim.anchors_changed_for_parts = true
 		"drang":
 			var level := DRIVE_NAMES.find(args[0])
 			if level < 0:

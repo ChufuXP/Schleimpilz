@@ -11,14 +11,19 @@ const U := SimConfig.UNIT
 
 
 ## T1 mit einem Pilzstrang in Zeile 20, der im mittleren Nahrungsvorkommen
-## (um Spalte 50) hängt und 16 Felder nach links reicht. Der Startpilz bleibt.
+## (um Spalte 50) hängt und 16 Felder nach links reicht. Der Startpilz wird
+## entfernt, sonst wäre der Strang ein getrennter Teil und wüchse ab S9 zum
+## Hauptteil zurück (F138).
 const LINE_FROM := 34
 const LINE_TO := 52
 
 func _line_sim() -> Simulation:
 	var loader := LevelLoader.new()
 	loader.load_file("res://levels/t1_freiflaeche.txt")
-	var sim := Simulation.new(loader.build_state())
+	var state := loader.build_state()
+	state.biomass.fill(0)
+	state.energy.fill(0)
+	var sim := Simulation.new(state)
 	var g := sim.state.grid
 	for col in range(LINE_FROM, LINE_TO + 1):
 		var i := g.index(col, 20)

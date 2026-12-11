@@ -6,7 +6,7 @@ extends RefCounted
 ## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
 ##
 ## Stand S8: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Partikel und
-## Spur (6), Wachstum (7), Werkzeuge (8).
+## Spur (6), Wachstum und Wiederanschluss (7), Werkzeuge (8), Teile (10).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
@@ -16,6 +16,7 @@ const StepFood := preload("res://scripts/sim/step_food.gd")
 const StepGrowth := preload("res://scripts/sim/step_growth.gd")
 const StepParticles := preload("res://scripts/sim/step_particles.gd")
 const StepTools := preload("res://scripts/sim/step_tools.gd")
+const StepParts := preload("res://scripts/sim/step_parts.gd")
 const Rng := preload("res://scripts/sim/rng.gd")
 const Commands := preload("res://scripts/sim/commands.gd")
 
@@ -50,6 +51,18 @@ var links_version := -1
 ## die zum Wandern abgebaut werden (F158).
 var fed := false
 var migrate_cells := PackedInt32Array()
+
+## Teile und Hauptteil (S9, step_parts.gd).
+var part_of := PackedInt32Array()
+var part_cells_flat := PackedInt32Array()
+var parts: Array = []
+var part_count := 0
+var main_part := -1
+var main_cells := PackedInt32Array()
+var parts_version := -1
+var anchors_changed_for_parts := false
+var reconnect_dist := PackedInt32Array()
+var reconnect_dist_valid := false
 
 ## Feste Partikelzahl für Messungen (−1 = nach Pilzgröße, Plan 6.2).
 var particle_count_override := -1
@@ -88,6 +101,7 @@ func _init(start_state: SimState) -> void:
 			slime_cells.append(i)
 	food_sources = StepFood.build_sources(state)
 	StepFood.update_scent(self, true)
+	StepParts.update(self)
 
 
 ## Rechnet einen Tick (Plan Abschnitt 4).
@@ -113,12 +127,15 @@ func tick() -> void:
 	StepParticles.step(self)            # 6
 	if profiling: t = _lap("6 Partikel und Spur", t)
 	StepGrowth.growth(self)             # 7
+	StepParts.reconnect(self)           # 7 Wiederanschluss (F138)
 	if profiling: t = _lap("7 Wachstum", t)
 	_refresh_slime_cells()
 	_fade_residue()
 	if profiling: t = _lap("7b Liste, Schleimspur", t)
 	StepTools.step(self)                # 8
 	if profiling: t = _lap("8 Werkzeuge", t)
+	StepParts.update(self)              # 10 Teile, Hauptteil, Niederlage
+	if profiling: t = _lap("10 Prüfungen", t)
 	state.tick += 1
 	for key in stats:
 		totals[key] += stats[key]

@@ -64,15 +64,17 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
 | Pilzfeld | `is_slime()` (Feld mit `biomass > 0`) | | im Code |
-| Teil (zusammenhängend) | `part`, `part_id` | | geplant |
-| Hauptteil | `main_part` | Teil mit der meisten Biomasse (F198) | geplant |
+| Teil (zusammenhängend) | `parts`, `part_of`, `step_parts.gd` | zusammenhängende Pilzfelder; neu bestimmt, wenn sich das Netz ändert | im Code |
+| Hauptteil | `main_part`, `main_mark`, `main_cells` | Teil mit den meisten Ankern (F216, F218), sonst beim Zerreißen das Stück des bisherigen Hauptteils mit der meisten Biomasse (F138, F198) | im Code |
+| Nebenteil | – | jeder andere Teil; wächst zum Hauptteil zurück | im Code |
 | Wachstum | `growth`, `step_growth.gd` | Tick-Schritt 7 | im Code |
 | Front | `FLAG_FRONT` | Pilzfelder hinter den 3 besten Kandidaten; bekommen Nachschub | im Code |
 | Vorkommen | `FoodSource` | zusammenhängende Felder mit Nahrung | im Code |
 | Wachstumsguthaben | `growth_budget` | füllt sich mit der Ausbreitungsrate; je 1 B darf ein Feld wachsen | im Code |
 | Startvorrat | `START_FOOD` | Nahrung beim Start | im Code |
 | Ausdünnen | `THIN_MARGIN` | Abbau von Biomasse über der Zieldicke | im Code |
-| Wiederanschluss | `reconnect` | abgetrennte Teile wachsen zurück | geplant |
+| Wiederanschluss | `StepParts.reconnect()`, `reconnect_dist` | Nebenteil wächst 1 Feld je Tick auf kürzestem Weg zum Hauptteil (F138); fehlt Biomasse, wandert er | im Code |
+| Wandern | `FLAG_MIGRATE`, `migrate_cells` | hinten abbauen, damit vorn Biomasse frei wird (F158) | im Code |
 | Abbau | `FLAG_RETRACT`, `recycling()`, `is_retracting()` | Feld wird zurückgebaut (Recycling) | im Code |
 | Abbaugrenze | `idle_limit` | Ticks bis zum Abbau, je nach Art (ungenutzt, Parallelfeld, erfolglose Front) | im Code |
 | Schleimspur | `residue` | verlassenes Feld, nur gelockt wieder bewachsen (F214) | im Code |
@@ -152,6 +154,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Sporen | `spores` | | geplant |
 | Sterne | `stars` | | geplant |
 | Phase | `phase` | normal, Hunger, vorbereitet, Sporenbildung, gewonnen, verloren | geplant |
+| verloren (Hauptteil tot) | `state.lost` | bleibt vom Hauptteil nichts übrig, ist das Level verloren (F134) | im Code |
 
 
 ## Ablauf und Tests

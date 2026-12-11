@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (21. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S8 fertig
+Stand: 2026-12-11 (22. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S9 fertig
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -43,6 +43,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F215 | Nach S7: **erst mit S8 weitermachen**; die Messung am PC des Nutzers folgt später, danach Entscheidung über weitere Leistungsmaßnahmen (8.3, O9). |
 | F216 | **Anker hält nur sein Feld.** Der Pilz zieht sich von dort nie zurück (kein Abbau, Wandern, Abschrecken, Hunger). Eine Verbindung wird **nicht** gehalten. Reißt das Netz, ist der Teil mit dem Anker der **Hauptteil**, auch wenn er kleiner ist; so legt der Spieler den Hauptteil fest. Im Extrem zieht sich der Pilz ganz auf das Ankerfeld zurück oder bedeckt die ganze Karte. **Ersetzt F120b** und ergänzt F198. |
 | F217 | Nach S8: **selbstständig weiter bis S13** wie bei F211 (Spielfragen einzeln, kurze Meldung nach jedem Schritt, Halt nach S13). |
+| F218 | **Mehrere Anker in verschiedenen Teilen:** Hauptteil ist der Teil mit den **meisten Ankern**, bei Gleichstand der mit der meisten Biomasse. |
 
 ---
 
@@ -538,7 +539,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S8) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S9) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -569,6 +570,11 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U23 | Anker nur auf ein Pilzfeld; Befehle `lock_weg n` usw. zählen ab 1 | |
 | U24 | **Wandern ohne Nahrung** (F158, v9): Steht die Front still, weil Biomasse fehlt, und hängt der Pilz an keiner Nahrung, wird je Tick 1 Randfeld abgebaut, das am weitesten von der Front entfernt ist (nie Anker, Vorkommen, Felder mit Durchfluss, nie zerteilend) | ohne diese Regel verhungert ein Pilz ohne Nahrung als lange Linie |
 | U25 | Fundstück-Art `snack` (Happen): Wert in ganzen N, Standard 200; wird beim ersten Berühren aufgenommen | F169 |
+| U26 | Teile werden nur neu bestimmt, wenn sich das Netz oder die Anker geändert haben (Tick-Schritt 10). Ohne Anker bleibt der Hauptteil zwischen zwei Zerreißen derselbe, auch wenn ein anderer Teil größer wird | F138, F198; Leistung |
+| U27 | Wiederanschluss: Jeder Nebenteil wächst je Tick 1 Feld (zusätzlich zum normalen Wachstum) auf das freie Nachbarfeld mit dem kürzesten Weg zum Hauptteil (um Wände, nicht durch Abschreckwolken). Kosten wie normales Wachstum aus dem dicksten angrenzenden Feld (≥ 2 B). Schleimspur hält ihn nicht auf, Trockenes nur gelockt. Hat kein angrenzendes Feld genug Biomasse, wird das am weitesten entfernte Feld abgebaut (Wandern). Ohne Weg (z. B. Tür zu) lebt der Teil weiter | F138, F158, F173 |
+| U28 | Wandern endet bei Nahrung nur für den Hauptteil; Nebenteile wandern weiter, bis sie angeschlossen sind | sonst bleibt ein abgetrennter Teil ohne Biomasse liegen |
+
+**Stand S9:** Tests mit getrenntem Netz bestehen (`test_parts.gd`, 7 Tests: Zerreißen, größerer Teil ist Hauptteil, Anker im kleineren Teil, mehrere Anker, Wiederanschluss in unter 40 Ticks, Hauptteil stirbt → verloren, Determinismus). Ein Test aus S4 (Strang neben dem Startpilz) musste angepasst werden: Der Strang war ein Nebenteil und wuchs nun zum Startpilz zurück. Messung: Schritt 10 kostet bei ~1 860 Pilzfeldern im Mittel 0,8 ms. Offen zu beobachten: Wird eine nicht mehr nötige Ader zwischen zwei Vorkommen abgebaut (Stand S6), wächst der Nebenteil wieder an; ob das ständig hin und her geht, zeigt sich in den Test-Leveln.
 
 **Stand S8:** T2 und T5 sind per Befehlsliste lösbar (Test `test_levels.gd`). Die Befehlslisten erzeugt `tests/guide.gd` (Lockwolke alle 40 Ticks 8 Felder vor die zielnächste Spitze). Ein Pilz an Nahrung schwankt stark in der Größe (wächst, gibt auf, wächst wieder); das ist für S9–S11 zu beobachten.
 
@@ -580,7 +586,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F218**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F219**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

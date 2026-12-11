@@ -81,6 +81,10 @@ var drive_switch_tick := 0
 var item_cell := PackedInt32Array()
 var item_kind := PackedStringArray()
 var item_value := PackedInt64Array()
+## Hauptteil (`main_part`, F138, F198, F216, F218): 1 = Feld gehört zum Hauptteil.
+var main_mark: PackedByteArray
+## Level verloren, weil der Hauptteil gestorben ist (F134).
+var lost := false
 ## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
 var particle_cell := PackedInt32Array()
 var particle_dir := PackedByteArray()
@@ -123,6 +127,8 @@ func _init(fine_width: int, fine_height: int) -> void:
 	lure.resize(n)
 	repel = PackedByteArray()
 	repel.resize(n)
+	main_mark = PackedByteArray()
+	main_mark.resize(n)
 
 
 func is_slime(i: int) -> bool:
@@ -169,7 +175,8 @@ func checksum() -> String:
 	ctx.update(residue.to_byte_array())
 	ctx.update(lure.to_byte_array())
 	ctx.update(repel)
-	var tools := PackedInt64Array([drive, drive_pending, drive_switch_tick])
+	ctx.update(main_mark)
+	var tools := PackedInt64Array([drive, drive_pending, drive_switch_tick, 1 if lost else 0])
 	for arr in [lure_center, lure_age, repel_center, repel_age, anchors, item_cell]:
 		tools.append(arr.size())
 		for v in arr:

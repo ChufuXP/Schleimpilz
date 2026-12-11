@@ -306,10 +306,17 @@ static func update_idle(sim) -> void:
 			fed = true
 			break
 	sim.fed = fed
+	# Wandern endet, sobald der Pilz an Nahrung hängt; Nebenteile, die zum
+	# Hauptteil zurückwandern, behalten ihre Markierung (F138) [V].
 	if fed and not sim.migrate_cells.is_empty():
+		var keep := PackedInt32Array()
+		var several: bool = sim.part_count > 1
 		for i in sim.migrate_cells:
-			flags[i] &= ~SimState.FLAG_MIGRATE
-		sim.migrate_cells = PackedInt32Array()
+			if several and state.main_mark[i] == 0 and state.biomass[i] > 0:
+				keep.append(i)
+			else:
+				flags[i] &= ~SimState.FLAG_MIGRATE
+		sim.migrate_cells = keep
 	var unused_limit := SimConfig.ticks(SimConfig.IDLE_TICKS)
 	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
 	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
