@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (19. Fassung) · **freigegeben (F206)** · Umsetzung läuft (S1–S6 fertig)
+Stand: 2026-12-11 (20. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S7 fertig, Halt nach S7
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -374,6 +374,29 @@ Gemessen in der Claude-Umgebung (Linux, Intel Xeon 2,3 GHz), Level T8 mit 10 004
 
 **Bewertung:** Im Ziel von 5 ms je Tick passen nur **knapp 2 Durchläufe über alle Felder**. Der Tick braucht aber mehrere solche Durchläufe (Transport, Spur verteilen, Verdauung …). Gegenmaßnahme 1 aus 8.3 (nur aktive Felder bearbeiten) ist damit **von Anfang an Pflicht**, nicht erst nach S7. Wie schnell dein PC im Vergleich ist, zeigt dieselbe Messung bei dir (**noch offen**).
 
+### 8.2c Ergebnis der Messung S7 (2026-12-11)
+
+Gemessen in der Claude-Umgebung (Linux, Intel Xeon 2,3 GHz, Godot 4.7, ohne Fenster), Level T8 (10 004 Felder), Pilz zu Beginn auf 30 % der begehbaren Fläche, 2 000 Partikel. Die Lockwolke fehlt noch (S8). Aufruf: `-s res://tests/bench.gd`.
+
+| Schritt | Dauerlauf (Mittel ≈ 480 Pilzfelder) | volle Abdeckung (≈ 1 860 Pilzfelder) |
+|---|---:|---:|
+| 0 Befehle, Nahrung | 0,04 ms | 0,07 ms |
+| 1 Verdauung | 0,19 ms | 0,89 ms |
+| 2 Transport | 1,49 ms | 6,67 ms |
+| 3 Umwandlung | 0,22 ms | 1,06 ms |
+| 4 Verbrauch | 0,19 ms | 0,76 ms |
+| 5 Recycling | 0,27 ms | 0,87 ms |
+| 6 Partikel und Spur | 3,53 ms | 5,68 ms |
+| 7 Wachstum (inkl. Listen) | 0,67 ms | 1,36 ms |
+| **Tick gesamt, Mittel** | **6,6 ms** | **17,4 ms** |
+| Tick gesamt, Höchstwert | 12,7 ms | 30,8 ms |
+
+**Ziel 5 ms je Tick: nicht erreicht**, bei voller Abdeckung um den Faktor 3,5. Die Zeit wächst etwa mit der Zahl der Pilzfelder (≈ 9 µs je Pilzfeld und Tick) plus ≈ 1 µs je Partikel. Ohne Lenkung schrumpft der Pilz im Dauerlauf auf ≈ 480 Felder (Abbau ungenutzter Felder).
+
+Bereits umgesetzt (Gegenmaßnahme 1 und Kleinarbeit): nur Pilzfelder und ihre Umgebung bearbeiten; Raten je Tick einmal laden; Bedarf aller Felder in einem Durchlauf; aktive Fläche der Spur als Ringe um den Pilz statt Rechteck (U18); Wachstum prüft höchstens 8 Kandidaten je Tick (U19). Damit sank der Dauerlauf von 17,8 ms auf 6,6 ms.
+
+Wie schnell dein PC im Vergleich ist, ist **noch offen** (gleiche Messung bei dir).
+
 ### 8.2b Grundbauweise für die Leistung (F210)
 
 - **Aktive Felder:** Jeder Schritt arbeitet mit Listen der Pilzfelder und der Front, nie mit der ganzen Karte. Spur und Partikel nur in der aktiven Fläche.
@@ -512,7 +535,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S6) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S7) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -535,6 +558,8 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U15 | Hat der Pilz ein Vorkommen erreicht, lockt dessen Geruch nicht mehr; die Nahrungsfelder selbst ziehen das Wachstum stark an | sonst bewächst er die ganze Geruchsfläche statt sich auf die Nahrung zusammenzuziehen |
 | U16 | Partikel: Tast-Wert = Spur + Geruch; Spur 100 je Partikel und Tick, dunkel +20 je Tick, verblasst 5 % je Tick (hell 10 %), verteilt 20 % je Tick; aktive Fläche = Rechteck um den Pilz + 5 Felder | Startwerte |
 | U17 | Ein Feld mit 0 B behält nur noch die Markierung „Vorkommen“ | |
+| U18 | Aktive Fläche der Spur = Pilzfelder, Saum und 2 weitere Ringe (alles, was ein Partikel ertasten kann), statt Rechteck um den Pilz | Leistung; außerhalb wird die Spur gelöscht |
+| U19 | Wachstum prüft höchstens 8 Kandidaten je Tick | Leistung: Ohne Grenze wurden bei fehlender Biomasse alle Kandidaten durchsucht |
 
 **Stand S6:** Zwischen zwei Vorkommen in Riechweite bildet sich eine dünne Ader; ist sie nicht mehr nötig (beide Teile an eigener Nahrung), wird sie abgebaut und das Netz zerfällt in zwei Teile (Wiederanschluss folgt in S9). Ohne Ziel wächst der Pilz mit halber Rate weiter und baut ungenutzte Felder wieder ab; der Rand bleibt löchrig (Schleimspur). Wie viel Fläche entsteht, hängt damit vom Expansionsdrang ab (F122, S8).
 

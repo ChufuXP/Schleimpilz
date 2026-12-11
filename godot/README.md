@@ -50,7 +50,8 @@ Gleicher Aufruf wie bei den Tests, nur ein anderes Skript:
 
 | Zweck | Ende der Befehlszeile |
 |---|---|
-| Leistungsmessung | `-s res://tests/bench.gd` |
+| Leistungsmessung (S7; mit `-- C:/Temp/messung.md` zusätzlich als Datei) | `-s res://tests/bench.gd` |
+| Vorab-Messung (S2) | `-s res://tests/bench.gd -- vorab` |
 | Zustandsbild eines Levels als PNG | `-s res://tests/snapshot.gd -- res://levels/t8_prototyp_level1.txt C:/Temp/t8.png` |
 | Befehlsliste abspielen (Ergebnis: `verlauf.csv`, `ergebnis.txt`, `ende.png`) | `-s res://tests/replay.gd -- BEFEHLSLISTE AUSGABEORDNER` |
 

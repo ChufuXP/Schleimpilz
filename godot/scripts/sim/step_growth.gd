@@ -28,70 +28,96 @@ const BUDGET_CAP_CELLS := 3
 const TIE_BREAK := 64
 ## Zahl der Wachstumsspitzen, zu denen der Nachschub fließt [V].
 const TIPS := 3
+## Höchstens so viele Kandidaten je Tick prüfen [V] (Leistung: ohne Grenze
+## wird bei fehlender Biomasse jeder Kandidat durchsucht).
+const MAX_TRIES := 8
 ## Zug eines Nahrungsfeldes in Spur-Einheiten [V] (v9: scoreFood).
 const FOOD_PULL := 10_000
 
+
+static var _cand_map := PackedByteArray()
 
 static func growth(sim) -> void:
 	var state: SimState = sim.state
 	var biomass := state.biomass
 	var flags := state.flags
 	var neighbors := state.grid.neighbors
+	var terrain := state.terrain
+	var residue := state.residue
 	var front := SimState.FLAG_FRONT
+	var wall := SimState.TERRAIN_WALL
+	var moist_mask := 3 << SimState.MOISTURE_SHIFT
+	var dry_bits := SimState.MOISTURE_DRY << SimState.MOISTURE_SHIFT
+	var n := state.grid.cell_count
+	if _cand_map.size() != n:
+		_cand_map.resize(n)
+		_cand_map.fill(0)
 
 	# Kandidaten und Frontfelder bestimmen (nur Pilzfelder und ihre Nachbarn, F210)
-	var candidates := {}
+	var keys := PackedInt32Array()
 	var cells: PackedInt32Array = sim.slime_cells
 	for i in cells:
 		flags[i] &= ~front
 		var base := i * 6
 		for d in 6:
 			var nb := neighbors[base + d]
-			if nb < 0 or biomass[nb] > 0 or state.is_wall(nb):
+			if nb < 0 or _cand_map[nb] or biomass[nb] > 0 or terrain[nb] & wall:
 				continue
-			if state.moisture_of(nb) == SimState.MOISTURE_DRY and not sim.is_lured(nb):
-				continue
-			if state.residue[nb] > 0 and not sim.is_lured(nb):
-				continue   # Schleimspur: nur gelockt (F214)
-			candidates[nb] = true
-	if candidates.is_empty():
+			if (terrain[nb] & moist_mask == dry_bits or residue[nb] > 0) and not sim.is_lured(nb):
+				continue   # trocken (F156) oder Schleimspur (F214): nur gelockt
+			_cand_map[nb] = 1
+			keys.append(nb)
+	for c in keys:
+		_cand_map[c] = 0
+	if keys.is_empty():
 		return
 
 	# Guthaben auffüllen (Rate ohne Wolke, F122; mit Wolke ab S8)
 	var rate: int = sim.mods.get_rate("spread_free").global_value
 	sim.growth_budget = mini(sim.growth_budget + rate, BUDGET_CAP_CELLS * UNIT)
 
-	var keys: Array = candidates.keys()
 	keys.sort()
+	var count := keys.size()
 	var scores := PackedInt64Array()
-	scores.resize(keys.size())
+	scores.resize(count)
 	var rng = sim.rng_growth
-	for k in keys.size():
-		var c: int = keys[k]
-		var pull := state.scent[c] + state.trail[c]
-		if state.food[c] > 0:
+	var scent := state.scent
+	var trail := state.trail
+	var food := state.food
+	for k in count:
+		var c := keys[k]
+		var pull := scent[c] + trail[c]
+		if food[c] > 0:
 			pull += FOOD_PULL   # Nahrungsfeld selbst: immer zuerst bewachsen [v9]
 		scores[k] = pull * TIE_BREAK + rng.next_int(TIE_BREAK)
 
-	# Wachstumsspitzen: die TIPS besten Kandidaten. Ihre Pilz-Nachbarn sind die
-	# Front und bekommen den Nachschub (F136) [V].
-	var order := range(keys.size())
-	order.sort_custom(func(a, b): return scores[a] > scores[b])
-	for k in mini(TIPS, order.size()):
-		var c: int = keys[order[k]]
+	# Wachstumsspitzen: die TIPS besten Kandidaten (bei Gleichstand der erste).
+	# Ihre Pilz-Nachbarn sind die Front und bekommen den Nachschub (F136) [V].
+	var chosen := PackedInt32Array()
+	for _t in mini(TIPS, count):
+		var best := -1
+		for k in count:
+			if k in chosen:
+				continue
+			if best < 0 or scores[k] > scores[best]:
+				best = k
+		chosen.append(best)
+		var c := keys[best]
 		for d in 6:
 			var nb := neighbors[c * 6 + d]
 			if nb >= 0 and biomass[nb] > 0:
 				flags[nb] |= front
 
-	while sim.growth_budget >= UNIT:
+	var tries := 0
+	while sim.growth_budget >= UNIT and tries < MAX_TRIES:
+		tries += 1
 		var best := -1
-		for k in keys.size():
+		for k in count:
 			if scores[k] >= 0 and (best < 0 or scores[k] > scores[best]):
 				best = k
 		if best < 0:
 			break
-		var cell: int = keys[best]
+		var cell := keys[best]
 		scores[best] = -1
 		var parent := _parent_for(state, cell)
 		if parent < 0:

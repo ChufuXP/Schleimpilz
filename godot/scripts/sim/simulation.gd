@@ -27,14 +27,18 @@ var state: SimState
 var mods: Modifiers
 var rng_growth: Rng
 var rng_particles: Rng
-## Aktive Fläche der Spur aus dem letzten Tick (Plan 6.3).
-var trail_rect := PackedInt32Array()
+## Aktive Fläche der Spur (Plan 6.3, U18): Liste und Karte (1 = aktiv).
+var trail_active := PackedInt32Array()
+var trail_active_map := PackedByteArray()
 var food_sources: Array = []
 ## Wachstumsguthaben in UNIT (je volle Einheit ein neues Feld).
 var growth_budget := 0
 var cells_grown := 0
 ## Befehle (Plan 10.1) und Ereignisse (Plan 10.3).
 var commands: Commands
+
+## Feste Partikelzahl für Messungen (−1 = nach Pilzgröße, Plan 6.2).
+var particle_count_override := -1
 
 ## Felder mit Schleimspur (F214), für das Verblassen ohne Durchlauf aller Felder (F210).
 var residue_cells := PackedInt32Array()
@@ -76,22 +80,43 @@ func _init(start_state: SimState) -> void:
 func tick() -> void:
 	for key in stats:
 		stats[key] = 0
+	var t := Time.get_ticks_usec() if profiling else 0
 	_refresh_slime_cells()              # Felder, die außerhalb des Ticks dazukamen
 	commands.apply_due(self)            # 0
 	StepFood.update_scent(self)         # 0b
+	if profiling: t = _lap("0 Befehle, Nahrung", t)
 	StepResources.digestion(self)       # 1
+	if profiling: t = _lap("1 Verdauung", t)
 	StepResources.transport(self)       # 2
+	if profiling: t = _lap("2 Transport", t)
 	StepResources.conversion(self)      # 3
+	if profiling: t = _lap("3 Umwandlung", t)
 	StepResources.upkeep(self)          # 4
+	if profiling: t = _lap("4 Verbrauch", t)
 	StepResources.recycling(self)       # 5
 	_refresh_slime_cells()
+	if profiling: t = _lap("5 Recycling", t)
 	StepParticles.step(self)            # 6
+	if profiling: t = _lap("6 Partikel und Spur", t)
 	StepGrowth.growth(self)             # 7
+	if profiling: t = _lap("7 Wachstum", t)
 	_refresh_slime_cells()
 	_fade_residue()
+	if profiling: t = _lap("7b Liste, Schleimspur", t)
 	state.tick += 1
 	for key in stats:
 		totals[key] += stats[key]
+
+
+## Zeitmessung je Schritt (Plan 8.2), nur wenn `profiling` an ist.
+## `profile[name]` = Mikrosekunden dieses Ticks.
+var profiling := false
+var profile := {}
+
+func _lap(name: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	profile[name] = now - since
+	return now
 
 
 ## Macht ein Feld zum Pilzfeld (für Wachstum und Tests).
@@ -178,16 +203,20 @@ func _refresh_slime_cells() -> void:
 		return
 	var biomass := state.biomass
 	var kept := PackedInt32Array()
-	var known := {}
 	for i in slime_cells:
 		if biomass[i] > 0:
 			kept.append(i)
-			known[i] = true
 	for i in _new_cells:
-		if biomass[i] > 0 and not known.has(i):
+		if biomass[i] > 0:
 			kept.append(i)
-			known[i] = true
 	kept.sort()
-	slime_cells = kept
+	# doppelte entfernen (Feld in diesem Tick aufgegeben und neu bewachsen)
+	var out := PackedInt32Array()
+	var last := -1
+	for i in kept:
+		if i != last:
+			out.append(i)
+			last = i
+	slime_cells = out
 	_new_cells.clear()
 	_slime_dirty = false

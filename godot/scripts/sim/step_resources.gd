@@ -55,6 +55,54 @@ static func energy_need(sim, i: int) -> int:
 	return maxi(0, wanted - state.energy[i])
 
 
+## Energiebedarf aller Pilzfelder auf einmal in `_needs` (wie `energy_need`, aber
+## ohne Funktionsaufrufe je Feld; Leistung, Plan 8).
+static var _needs := PackedInt64Array()
+static var _upkeep_cls := PackedInt64Array()
+static var _bright_cls := PackedInt64Array()
+
+static func _load_cost_tables(sim) -> void:
+	var up: PackedInt64Array = sim.mods.get_rate("upkeep").by_class
+	var br: PackedInt64Array = sim.mods.get_rate("bright_cost").by_class
+	_upkeep_cls = up.duplicate()
+	_bright_cls = br.duplicate()
+	for tc in _bright_cls.size():
+		if tc / 3 != SimState.LIGHT_BRIGHT:
+			_bright_cls[tc] = 0
+
+
+static func fill_needs(sim) -> void:
+	var state: SimState = sim.state
+	if _needs.size() != state.grid.cell_count:
+		_needs.resize(state.grid.cell_count)
+	_load_cost_tables(sim)
+	var up := _upkeep_cls
+	var br := _bright_cls
+	var rt := SimConfig.ticks(SimConfig.RESERVE_TICKS)
+	var biomass := state.biomass
+	var energy := state.energy
+	var flow := state.flow
+	var flags := state.flags
+	var idle := state.idle
+	var limit := state.idle_limit
+	var tclass := state.terrain_class
+	var front := SimState.FLAG_FRONT
+	var min_b := SimConfig.MIN_BIOMASS
+	var cost_new := SimConfig.NEW_CELL_COST
+	for i in sim.slime_cells:
+		var id := idle[i]
+		if id > 0 and id >= limit[i]:
+			_needs[i] = 0
+			continue
+		var b := biomass[i]
+		var t := min_b + flow[i] * TARGET_FACTOR
+		if flags[i] & front:
+			t += cost_new
+		var tc := tclass[i]
+		var wanted := (up[tc] * maxi(b, t) / UNIT + br[tc]) * rt + maxi(0, t - b)
+		_needs[i] = maxi(0, wanted - energy[i])
+
+
 ## Bedarf eines Feldes für den Transport: was ihm an Energie fehlt und nicht
 ## schon als Nahrung im Feld liegt, höchstens die Verdauungsrate je Tick.
 static func supply_need(sim, i: int, digest_rate: int) -> int:
@@ -81,12 +129,13 @@ static func digestion(sim) -> void:
 	var rate: PackedInt64Array = sim.mods.get_rate("digestion").by_class
 	var tclass := state.terrain_class
 	var total := 0
+	fill_needs(sim)
 	for i in sim.slime_cells:
 		var n := food[i]
 		if n <= 0:
 			continue
 		var d := mini(n, rate[tclass[i]])
-		d = mini(d, energy_need(sim, i))
+		d = mini(d, _needs[i])
 		if d <= 0:
 			continue
 		food[i] -= d
@@ -147,9 +196,10 @@ static func transport(sim) -> void:
 	var cells: PackedInt32Array = sim.slime_cells
 
 	# 1 Bedarf und Quellen
+	fill_needs(sim)
 	_order.resize(0)
 	for i in cells:
-		var own := energy_need(sim, i)
+		var own := _needs[i]
 		_need[i] = clampi(own - food[i], 0, digest[tclass[i]])
 		_agg[i] = 0
 		_got[i] = 0
@@ -306,8 +356,13 @@ static func conversion(sim) -> void:
 			continue
 		# [V] Auch über der Zieldicke wird überschüssige Energie zu Biomasse:
 		# Energie fließt nicht (F110), Biomasse lässt sich später recyceln (F150).
-		var missing := maxi(target_of(state, i) - biomass[i], rate[tclass[i]])
-		var spare := energy[i] - reserve_of(sim, i)
+		var tc := tclass[i]
+		var b := biomass[i]
+		var t := SimConfig.MIN_BIOMASS + state.flow[i] * TARGET_FACTOR
+		if state.flags[i] & SimState.FLAG_FRONT:
+			t += SimConfig.NEW_CELL_COST
+		var missing := maxi(t - b, rate[tc])
+		var spare := energy[i] - (_upkeep_cls[tc] * b / UNIT + _bright_cls[tc]) * reserve_ticks
 		if spare <= 0:
 			continue
 		# Mehr Biomasse braucht mehr Reserve: so viel umwandeln, dass die Reserve

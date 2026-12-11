@@ -102,7 +102,6 @@ const CELLS_PER_PARTICLE := 10           # [V]
 const MAX_PARTICLES := 2_000             # [V]
 const SENSOR_DISTANCE := 2               # feine Felder [V]
 const FRINGE := 1                        # feine Felder [V]
-const ACTIVE_MARGIN := 5                # Rand der aktiven Fläche um den Pilz, feine Felder [V]
 
 # --- Spur (Plan 6.3) ----------------------------------------------------------------
 

@@ -100,7 +100,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Spur verblassen | `trail_fade` | | im Code |
 | Spur legen | `trail_deposit` | | im Code |
 | Spur im Dunkeln | `trail_dark` | | im Code |
-| aktive Fläche | `active_rect()`, `trail_rect` | Rechteck um den Pilz plus Rand | im Code |
+| aktive Fläche | `trail_active`, `trail_active_map` | Pilz, Saum und 2 Ringe (U18) | im Code |
 
 ## Nahrungsquellen
 
@@ -166,7 +166,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Startfeld | `start_cell` | | im Code |
 | grobes Feld je feinem Feld | `coarse_index` | | im Code |
 | Zustandsbild | `snapshot.gd`, `snapshot_image.gd` | Prüfbild als PNG | im Code |
-| Leistungsmessung | `bench.gd` | | im Code |
+| Leistungsmessung | `bench.gd`, `profiling`, `profile` | Zeit je Schritt des Ticks | im Code |
 | Testfall | `test_case.gd` | Grundlage jeder Testdatei: `check`, `check_eq` | im Code |
 | Testlauf | `run_tests.gd` | startet alle Dateien `test_*.gd`; zählt auch Skriptfehler (`ErrorCounter`) | im Code |
 | Fehler (im Test) | `failures` | Meldungen eines fehlgeschlagenen Tests | im Code |
