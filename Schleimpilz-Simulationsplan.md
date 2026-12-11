@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (1. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (2. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -22,6 +22,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F192 | **Test-Spieler:** In diesem Plan nur die Grundlage (Befehlslisten, Abspielen ohne Grafik, Auswertung). Der selbstständige Test-Spieler wird später geplant. |
 | F193 | **Startwerte:** Werte aus Version 9 werden übernommen und umgerechnet, Lücken bekommen einen gekennzeichneten Vorschlag; alles gesammelt in einer Tabelle (Abschnitt 5.4). |
 | F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
+| F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
 
@@ -101,11 +102,12 @@ Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szene
 ### 3.1 Raster
 
 - **Hexraster „odd-r“** wie im Prototyp: ungerade Zeilen sind um ein halbes Feld versetzt.
-- **Feines Raster:** 10 Felder pro Prototyp-Feld (F182). Je Richtung Faktor √10 ≈ 3,16. Aus 61 × 41 groben Feldern werden **193 × 130 ≈ 25 090 feine Felder**.
+- **Feines Raster:** 4 Felder pro Prototyp-Feld (F196). Je Richtung Faktor 2. Aus 61 × 41 groben Feldern werden **122 × 82 = 10 004 feine Felder**.
+- Der Faktor steht als Wert in `sim_config.gd` **[V]**, damit er sich ohne Umbau ändern lässt.
 - Jedes Feld hat eine **Nummer** `i = Zeile × Breite + Spalte`. Alle Felddaten liegen in Arrays mit dieser Nummer.
 - **Nachbartabelle:** einmal beim Laden berechnet, 6 Einträge je Feld (−1 = Rand). So muss im Tick nie gerechnet werden, wer Nachbar ist.
 - **Umrechnung grob → fein:** Für jedes feine Feld wird sein Mittelpunkt bestimmt und das grobe Feld gesucht, in dem er liegt. Das feine Feld übernimmt dessen Gelände.
-- **Längen** aus dem Konzept (Reichweiten, Radien) werden mit 3,16 multipliziert und gerundet; **Flächen und Mengen je Prototyp-Feld** werden auf 10 feine Felder verteilt (Abschnitt 5.4).
+- **Längen** aus dem Konzept (Reichweiten, Radien) werden verdoppelt; **Flächen und Mengen je Prototyp-Feld** werden auf 4 feine Felder verteilt (Abschnitt 5.4).
 
 ### 3.2 Mengen als Ganzzahlen (F188)
 
@@ -210,8 +212,8 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 **Umrechnung:**
 
 - **Zeit:** Der Prototyp lief bei Tempo 5 mit etwa 5 Ticks pro Sekunde (abgeleitet aus Version 9, Teil D3). Neu sind es 10 Ticks pro Sekunde. Damit sich das Spiel gleich schnell anfühlt, werden **alle Mengen je Tick halbiert** und **alle Dauern in Ticks verdoppelt**. Das gilt auch für Tick-Angaben in Konzept v2, z. B. die 20 Ticks Übergangszeit (siehe O2).
-- **Fläche:** Ein Prototyp-Feld wird zu 10 feinen Feldern. Werte **je Feld** (Mindestdicke, Raten je Feld, Verbrauch je B) bleiben **je feinem Feld** gleich. **Gesamtmengen** (Nahrungsvorkommen, Startbiomasse, Mindestbiomasse im Licht) werden **mit 10 multipliziert**. So hat dieselbe Fläche dieselben Verhältnisse wie im Prototyp.
-- **Länge:** Reichweiten und Radien × 3,16, gerundet.
+- **Fläche:** Ein Prototyp-Feld wird zu 4 feinen Feldern. Werte **je Feld** (Mindestdicke, Raten je Feld, Verbrauch je B) bleiben **je feinem Feld** gleich. **Gesamtmengen** (Nahrungsvorkommen, Startbiomasse, Mindestbiomasse im Licht) werden **mit 4 multipliziert**. So hat dieselbe Fläche dieselben Verhältnisse wie im Prototyp.
+- **Länge:** Reichweiten und Radien × 2.
 
 **Raten (Basiswerte, je feinem Feld und Tick bei 10 Ticks/s):**
 
@@ -219,7 +221,7 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 |---|---|---|
 | Verdauung (N → E) | 2,5 N je Feld | [v9] Aufnahme 5 E je B bei 1 B, halbiert; neu unabhängig von der Dicke |
 | Umwandlung (E → B) | 0,05 B je Feld | [v9] Adern 0,1 B je Tick, halbiert |
-| Ausbreitung | 5 neue Felder je Tick (ganzer Pilz) | [v9] 1 Prototyp-Feld je Tick = 10 feine Felder, halbiert |
+| Ausbreitung | 2 neue Felder je Tick (ganzer Pilz) | [v9] 1 Prototyp-Feld je Tick = 4 feine Felder, halbiert |
 | Recycling (B → N) | 0,5 B je Feld, ergibt 0,4 N | [v9] Rückzug 1 B je Tick, halbiert; Verlust 20 % aus F146 |
 | Transport | 0,5 N je B des dünneren Feldes und Kante | [v9] 1 E je B, halbiert |
 | Grundverbrauch | 0,0015 E je B | [v9] 0,003 E je B, halbiert |
@@ -242,22 +244,22 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 | Expansionsdrang niedrig | Ausbreitung ohne Wolke −50 %, Grundverbrauch −20 % | [V] |
 | Expansionsdrang hoch | Ausbreitung ohne Wolke +50 %, Grundverbrauch +20 % | [V] |
 | Übergangszeit Expansionsdrang | 40 Ticks | F130b (20), verdoppelt |
-| Lock-/Abschreckwolke: Reichweite | 19 feine Felder | F117, F168b (6) × 3,16 |
+| Lock-/Abschreckwolke: Reichweite | 12 feine Felder | F117, F168b (6) × 2 |
 | Lock-/Abschreckwolke: Anzahl | je 1 | F119a, F168b |
 | Lock-/Abschreckwolke: Dauer | 300 Ticks (30 s) | [V] |
 | Anker: Anzahl | 1 | F120c |
 | Natürlicher Hunger nach | 600 Ticks ohne Verdauung (60 s) | [V] |
-| Startbiomasse | 60 B auf 7 Feldern (Startfeld und Ring) | [v9] Basis 6 B × 10; Verteilung [V] |
-| Start-Energie | 900 E, auf die Startfelder verteilt | [v9] 90 E × 10 |
-| Nahrung klein (1 grobes Feld) | 1 200 N | [v9] 120 E × 10 |
-| Nahrung mittel (2–5 grobe Felder) | 15 000 N | [v9] Testempfehlung `foodMid` 1 500 × 10 |
-| Nahrung groß (6 grobe Felder) | 300 000 N | [v9] 30 000 E × 10 |
-| Geruchsradius | Zahl der groben Felder des Vorkommens × 3,16 | [v9] |
+| Startbiomasse | 24 B auf 7 Feldern (Startfeld und Ring) | [v9] Basis 6 B × 4; Verteilung [V] |
+| Start-Energie | 360 E, auf die Startfelder verteilt | [v9] 90 E × 4 |
+| Nahrung klein (1 grobes Feld) | 480 N | [v9] 120 E × 4 |
+| Nahrung mittel (2–5 grobe Felder) | 6 000 N | [v9] Testempfehlung `foodMid` 1 500 × 4 |
+| Nahrung groß (6 grobe Felder) | 120 000 N | [v9] 30 000 E × 4 |
+| Geruchsradius | Zahl der groben Felder des Vorkommens × 2 | [v9] |
 | Bakterium | 120 N, bewegt sich alle 10 Ticks um 1 Feld | [V] |
-| Happen (Fundstück) | 500 N | [v9] 50 E × 10 |
-| Mindestbiomasse im Licht | 5 000 B, je Level einstellbar | [v9] Eigenbedarf der Basis 500 B × 10 |
-| Sporen | 1 Spore je 100 B im Licht | [V] |
-| Dauer der Sporenbildung | 1 Tick je 10 B im Licht | [V] |
+| Happen (Fundstück) | 200 N | [v9] 50 E × 4 |
+| Mindestbiomasse im Licht | 2 000 B, je Level einstellbar | [v9] Eigenbedarf der Basis 500 B × 4 |
+| Sporen | 1 Spore je 40 B im Licht | [V] |
+| Dauer der Sporenbildung | 1 Tick je 4 B im Licht | [V] |
 | Mindestzahl Sporen | 50 | [V] |
 | Sternschwellen | 1 Stern = Mindestzahl; 2 Sterne = × 1,5; 3 Sterne = × 2 | [V], je Level einstellbar |
 
@@ -275,7 +277,7 @@ Die **Felder sind die Wahrheit** (Konzept v2, Abschnitt 9). Die Partikel bestimm
 
 Jedes Partikel hat ein Feld und eine Richtung (eine von 6). In jedem Tick:
 
-1. **Tasten:** Die Spur wird an drei Stellen gelesen, schräg links vorn, geradeaus und schräg rechts vorn, jeweils im **Tastabstand** (Startwert 3 Felder **[V]**).
+1. **Tasten:** Die Spur wird an drei Stellen gelesen, schräg links vorn, geradeaus und schräg rechts vorn, jeweils im **Tastabstand** (Startwert 2 Felder **[V]**).
 2. **Drehen:** zur stärksten Stelle. Bei Gleichstand geradeaus; sind links und rechts gleich stark, entscheidet der Zufall.
 3. **Schritt:** ein Feld in die neue Richtung, wenn das Feld erlaubt ist. Sonst wählt das Partikel zufällig eine neue Richtung.
 4. **Spur legen:** Das Partikel erhöht die Spur in seinem Feld.
@@ -331,7 +333,7 @@ Die übrige Simulation sieht nur die **Spurkarte**. Ein späterer Wechsel auf fe
 | Punkt | Wert |
 |---|---|
 | Messort | PC (F190) |
-| Testfall | Level der Prototyp-Größe (≈ 25 000 Felder), Pilz auf etwa 30 % der Fläche, 2 000 Partikel, 1 Lockwolke |
+| Testfall | Level der Prototyp-Größe (≈ 10 000 Felder), Pilz auf etwa 30 % der Fläche, 2 000 Partikel, 1 Lockwolke |
 | Ziel am PC [V] | **höchstens 5 ms je Tick** |
 | Begründung [V] | Bei 10 Ticks pro Sekunde darf die Simulation auf dem Handy etwa 30 % der Rechenzeit nehmen, also rund 30 ms je Tick. Ein Handy ist grob 4- bis 6-mal langsamer als ein PC (**Schätzung, nicht geprüft**). Daraus folgen etwa 5 ms am PC. |
 
@@ -340,7 +342,7 @@ Die übrige Simulation sieht nur die **Spurkarte**. Ein späterer Wechsel auf fe
 - Zeit **je Schritt** des Ticks (Abschnitt 4), damit sichtbar wird, wo die Zeit hängt
 - Mittelwert und Höchstwert über 1 000 Ticks
 - Ausgabe als Tabelle in der Konsole und als Datei
-- Eine erste **Vorab-Messung** gleich zu Beginn: eine reine Schleife über 25 000 Felder. Sie zeigt früh, wie schnell GDScript auf deinem PC ist.
+- Eine erste **Vorab-Messung** gleich zu Beginn: eine reine Schleife über 10 000 Felder. Sie zeigt früh, wie schnell GDScript auf deinem PC ist.
 
 ### 8.3 Wenn das Ziel nicht erreicht wird
 
@@ -366,8 +368,8 @@ name = Test 1 – Freifläche
 seed = 1
 size = 61 x 41
 start = 10, 20
-start_b = 60
-fruit_min_b = 5000
+start_b = 24
+fruit_min_b = 2000
 
 [walls]          # . Boden   # Wand   D Tür
 #############...
@@ -380,8 +382,8 @@ fruit_min_b = 5000
 .............
 
 [objects]        # eine Zeile je Objekt, Koordinaten grob
-food    30,12  15000
-food    31,12  15000
+food    30,12  6000
+food    31,12  6000
 bacteria 20,8
 item    happen 40,30
 door    1  felder 25,10 25,11  a 22,10  b 28,12
