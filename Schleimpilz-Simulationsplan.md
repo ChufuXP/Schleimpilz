@@ -1,0 +1,494 @@
+# Schleimpilz – Simulationsplan (F184)
+
+Stand: 2026-12-11 (1. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+
+Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
+
+**Kennzeichnung:** **[V]** = Vorschlag von Claude, nicht ausdrücklich freigegeben. **[v9]** = aus Version 9 übernommen und umgerechnet.
+
+---
+
+## Entscheidungen zu diesem Plan
+
+| Nr. | Entscheidung |
+|---|---|
+| F185 | Gliederung des Plans wie unten (12 Abschnitte) |
+| F186 | Das **Amöben-Stadium** kommt später. Die Simulation startet mit einem Plasmodium an Startpunkt und mit Startbiomasse aus der Level-Datei. |
+| F187 | **Tickrate** ist ein Einstellwert, Startwert **10 Ticks pro Sekunde**. Die Grafik läuft davon getrennt. |
+| F188 | Die Simulation rechnet **nur mit Ganzzahlen**, auch bei den Partikeln. |
+| F189 | Die Partikel **springen von Hexfeld zu Hexfeld** (6 Richtungen). Später wird geprüft, ob ein Umbau auf feine Positionen nötig ist. Die Bewegung ist dafür in einem eigenen Baustein gekapselt. |
+| F190 | Die Leistung wird **vorerst nur am PC** gemessen. Das Handy kommt erst mit dem Android-Export (Schritt 6). |
+| F191 | **Level-Format:** Textdatei im groben Prototyp-Raster; beim Laden wird auf das feine Raster umgerechnet. Der Generator schreibt später dasselbe Format, generierte Level lassen sich von Hand nachbearbeiten. |
+| F192 | **Test-Spieler:** In diesem Plan nur die Grundlage (Befehlslisten, Abspielen ohne Grafik, Auswertung). Der selbstständige Test-Spieler wird später geplant. |
+| F193 | **Startwerte:** Werte aus Version 9 werden übernommen und umgerechnet, Lücken bekommen einen gekennzeichneten Vorschlag; alles gesammelt in einer Tabelle (Abschnitt 5.4). |
+| F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Eine Simulation, die alle Regeln von Konzept v2 für das **Plasmodium-Stadium** und das **Levelende** abbildet, ohne Grafik läuft und bei gleichem Seed und gleichen Eingaben immer exakt dasselbe Ergebnis liefert.
+
+**Enthalten:**
+
+- Gelände (Wände, Helligkeit, Feuchte), Nahrungsvorkommen, Bakterien als bewegliche Nahrung
+- Ressourcenkette N → E → B → N mit den sechs Raten und dem Modifikator-System
+- Partikel und Spur als Wachstumslogik (Jones-Einfluss)
+- Werkzeuge: Lockwolke, Abschreckwolke, Anker, Expansionsdrang, Happen (als Fundstück)
+- Zusammenhalt des Netzes, Hauptteil, Niederlage
+- Türen mit Stromkreis, Schalter
+- Fruchtung vorbereiten, natürlicher Hunger, Fruchten, Sporen, Sterne
+- Nebel nur als Zustand „gesehen ja/nein“ je Feld; die Darstellung kommt in Schritt 5
+- Befehlsschnittstelle, Abspielen von Befehlslisten, Auswertung, Leistungsmessung
+- Test-Level von Hand (F174)
+
+**Nicht enthalten:**
+
+- Amöben-Stadium (F186)
+- Darstellung, Bedienung, Partikel-Optik (Schritt 5)
+- Mutationen im Einzelnen (F181), Kampagne, Speicherstand
+- Level-Generator (baut später auf dem Level-Format auf)
+- selbstständiger Test-Spieler (F192)
+- Messung auf dem Handy (F190)
+
+**Was das für dich bedeutet:** Am Ende von Schritt 4 gibt es noch nichts zu sehen, das „Spiel“ heißen könnte. Prüfen lässt sich die Simulation über Textausgaben, Kennzahlen und Zustandsbilder (PNG, Abschnitt 10.4).
+
+---
+
+## 2. Dateien und Klassen
+
+Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szenen und ohne Nodes** (`RefCounted`). Dadurch läuft sie in Godot ohne Fenster (`--headless`) und lässt sich später von der Darstellung nur auslesen.
+
+### 2.1 Simulation (`scripts/sim/`)
+
+| Datei | Inhalt |
+|---|---|
+| `hex_grid.gd` | Hexraster: Größe, Feldnummern, Nachbartabelle, Abstände, Umrechnung grob ↔ fein |
+| `sim_state.gd` | alle Zustandsdaten (Abschnitt 3), Prüfsumme |
+| `modifiers.gd` | Modifikator-System: Raten, Boni, Untergrenze, Aufschlüsselung für Tooltips |
+| `sim_config.gd` | alle Basiswerte an einer Stelle (Abschnitt 5.4), umgerechnet in Ganzzahlen |
+| `rng.gd` | eigener Zufallsgenerator mit Ganzzahlen und festem Seed |
+| `level_loader.gd` | liest das Level-Format (Abschnitt 9) und baut den Startzustand |
+| `simulation.gd` | Hauptklasse: `tick()`, Befehle annehmen, Ereignisse melden |
+| `step_food.gd` | Nahrungsvorkommen, Geruch, Bakterien |
+| `step_resources.gd` | Verdauung, Transport, Umwandlung, Verbrauch, Recycling |
+| `step_particles.gd` | Partikel und Spur (gekapselt wegen F189) |
+| `step_growth.gd` | Wachstum, Wandern, Wiederanschluss |
+| `step_tools.gd` | Lock- und Abschreckwolke, Anker, Expansionsdrang, Fundstücke |
+| `step_puzzle.gd` | Türen, Stromkreis, Schalter |
+| `step_checks.gd` | Zusammenhang, Hauptteil, Hunger, Fruchtung, Sieg und Niederlage, Nebel |
+
+### 2.2 Tests und Werkzeuge (`tests/`, neu)
+
+| Datei | Inhalt |
+|---|---|
+| `run_tests.gd` | startet alle Tests, gibt „bestanden/fehlgeschlagen“ aus |
+| `test_*.gd` | einzelne Tests (Raster, Modifikatoren, Ressourcen, Determinismus …) |
+| `bench.gd` | Leistungsmessung (Abschnitt 8) |
+| `replay.gd` | spielt eine Befehlsliste ab und schreibt die Auswertung (Abschnitt 10) |
+| `snapshot.gd` | schreibt ein Zustandsbild als PNG |
+
+**Aufruf (Beispiel Windows):** `Godot_v4.7-stable_win64_console.exe --headless --path godot -s res://tests/run_tests.gd`. Die genaue Anleitung kommt mit dem Code, Schritt für Schritt.
+
+**Code-Sprache [V]:** Bezeichner in Englisch (Godot-Konvention), Kommentare und Ausgaben auf Deutsch.
+
+**Hinweis:** Godot ließ sich in dieser Claude-Umgebung jetzt herunterladen (Version 4.7 geprüft, Stand heute). Claude kann die Tests dann selbst ohne Fenster laufen lassen. Ob Godot hier tatsächlich läuft, ist **noch nicht geprüft**.
+
+---
+
+## 3. Datenstrukturen
+
+### 3.1 Raster
+
+- **Hexraster „odd-r“** wie im Prototyp: ungerade Zeilen sind um ein halbes Feld versetzt.
+- **Feines Raster:** 10 Felder pro Prototyp-Feld (F182). Je Richtung Faktor √10 ≈ 3,16. Aus 61 × 41 groben Feldern werden **193 × 130 ≈ 25 090 feine Felder**.
+- Jedes Feld hat eine **Nummer** `i = Zeile × Breite + Spalte`. Alle Felddaten liegen in Arrays mit dieser Nummer.
+- **Nachbartabelle:** einmal beim Laden berechnet, 6 Einträge je Feld (−1 = Rand). So muss im Tick nie gerechnet werden, wer Nachbar ist.
+- **Umrechnung grob → fein:** Für jedes feine Feld wird sein Mittelpunkt bestimmt und das grobe Feld gesucht, in dem er liegt. Das feine Feld übernimmt dessen Gelände.
+- **Längen** aus dem Konzept (Reichweiten, Radien) werden mit 3,16 multipliziert und gerundet; **Flächen und Mengen je Prototyp-Feld** werden auf 10 feine Felder verteilt (Abschnitt 5.4).
+
+### 3.2 Mengen als Ganzzahlen (F188)
+
+- Alle Mengen (N, E, B, Spur) sind Ganzzahlen in **Tausendsteln**: 1 B = 1000.
+- Prozent-Boni sind ganze Prozent.
+- Gerundet wird immer **abwärts** (einheitlich, damit es überall gleich ist).
+- **Problem:** Der Grundverbrauch aus Version 9 ist sehr klein (umgerechnet 1,5 Tausendstel E je B und Tick). Bei Tausendsteln entsteht dadurch ein Rundungsfehler von bis zu einem Drittel. Lösungsvorschläge stehen in Abschnitt 12 (O1).
+
+### 3.3 Felddaten (feste Werte aus dem Level)
+
+| Array | Inhalt |
+|---|---|
+| `terrain` | Bitfeld: begehbar/Wand, Tür (mit Nummer), Helligkeit (hell/normal/dunkel), Feuchte (trocken/normal/nass) |
+| `terrain_class` | eine von 9 Kombinationen Helligkeit × Feuchte, für den schnellen Zugriff auf die Modifikatoren |
+
+### 3.4 Felddaten (veränderlich)
+
+| Array | Inhalt |
+|---|---|
+| `N` | Nahrung. Auf Feldern ohne Pilz ist das die liegende Nahrung eines Vorkommens, auf Pilzfeldern die Nahrung im Pilz **[V]** |
+| `E` | Energie (nur Pilzfelder; bleibt im Feld, F110) |
+| `B` | Biomasse; 0 = kein Pilz, sonst mindestens 1 B |
+| `flow` | geglätteter Durchfluss an Nahrung (für Adern und Abbau) |
+| `idle` | Ticks ohne Durchfluss |
+| `flags` | Bitfeld: Anker, Ankerverbindung, gesehen, Schalter berührt, Abbau vorgemerkt |
+| `part_id` | Nummer des zusammenhängenden Teils (Hauptteil oder abgetrennt) |
+| `trail` | Spurkarte der Partikel (Abschnitt 6) |
+
+Arrays sind `PackedInt32Array` bzw. `PackedByteArray`; das ist in GDScript die schnellste Form.
+
+### 3.5 Weitere Zustände
+
+| Objekt | Inhalt |
+|---|---|
+| Partikel | Feldnummer und Richtung (0–5) je Partikel, zwei Arrays |
+| Nahrungsvorkommen | Felder, Größe in groben Feldern (bestimmt den Geruchsradius), vorberechnete Geruchsfläche |
+| Bakterien | Feld, Nahrungsmenge, eigener Zufallsstrom |
+| Wolken | Art (Lock/Abschreck), Mittelpunkt, Restdauer, vorberechnete Reichweitenfläche |
+| Anker | Feld, Verbindungsweg zum Hauptteil |
+| Türen | Felder, Anschlusspunkte A und B, offen/zu |
+| Schalter | Feld, Ziel-Tür, Wirkung, Zustand |
+| Fundstücke | Feld, Art (z. B. Happen), Wert |
+| Spielzustand | Tick, Phase (normal / Hunger / vorbereitet / Sporenbildung / gewonnen / verloren), Expansionsdrang mit Übergang, Hunger-Zähler, Sporen-Fortschritt |
+| Aktive Fläche | Rechteck um Pilz plus Rand; nur hier laufen Spur und Partikel (Leistung) |
+
+### 3.6 Prüfsumme
+
+Nach jedem Tick lässt sich eine Prüfsumme über alle Arrays bilden. Zwei Läufe mit gleichem Seed und gleichen Befehlen müssen dieselbe Prüfsumme haben (Abschnitt 7).
+
+---
+
+## 4. Tick-Ablauf
+
+Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen Abschnitt 14.3 des Konzepts; Schritt 0 und die Nahrungsbewegung sind ergänzt **[V]**.
+
+**Grundregel [V]:** Schritte, in denen Felder sich gegenseitig beeinflussen (Transport, Spur), rechnen erst alle Änderungen in ein Hilfs-Array und wenden sie danach gemeinsam an. Dann hängt das Ergebnis nicht davon ab, in welcher Reihenfolge die Felder bearbeitet werden.
+
+| Schritt | Name | Was passiert |
+|---|---|---|
+| 0 | **Befehle** [V] | Befehle für diesen Tick übernehmen: Wolke setzen/löschen, Anker setzen/löschen, Expansionsdrang, Fruchtung vorbereiten, Fruchten. Ungültige Befehle werden mit Grund abgelehnt. |
+| 0b | **Nahrung** [V] | Bakterien bewegen sich (eigener Zufallsstrom). Ein Bakterium, das ringsum von Pilz umgeben ist, wird gefressen: seine Nahrung geht in sein Feld, das Feld wird Pilz (F151). Leere Vorkommen verlieren ihren Geruch. |
+| 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E **[V]**. Unabhängig von der Dicke (F111). |
+| 2 | **Transport** | Nur Nahrung fließt (F110). Jedes Feld hat einen **Bedarf** (Wachstumsfront, Energie unter Reserve, Dicke unter Zieldicke; F136). Über jede Kante zwischen zwei Pilzfeldern fließt N vom Feld mit mehr Überschuss zum Feld mit mehr Bedarf, höchstens `Transportrate × Biomasse des dünneren Feldes` **[v9]**. Der Durchfluss je Feld wird gemessen und geglättet. |
+| 3 | **Umwandlung** | Felder unter ihrer **Zieldicke** (1 B + Durchfluss, **[v9]**) und Felder an der Front, die ein neues Feld anlegen wollen, wandeln E in B um, bis zur Umwandlungsrate, 1 E → 1 B **[v9]**. |
+| 4 | **Verbrauch** | Grundverbrauch je B (F180a), Aufschlag im Hellen (F114a), Biomasseverlust im Trockenen (F156). Hat ein Feld keine Energie mehr, wird es zum Abbau vorgemerkt **[v9]**. |
+| 5 | **Recycling** | Vorgemerkte Felder bauen bis zur Recyclingrate B ab und gewinnen daraus N mit Verlust (F146, F150). Vorgemerkt werden: Felder ohne Durchfluss seit einer Wartezeit **[v9]**, hungernde Felder, das Ende beim Wandern (F158), Felder in einer Abschreckwolke **[V]**. **Nie** abgebaut werden: Anker und ihre Verbindung (F120), Felder, deren Abbau das Netz zerteilen würde **[v9]**. Fällt ein Feld auf 0 B, geht seine restliche Nahrung an ein Nachbar-Pilzfeld **[V]**. |
+| 6 | **Partikel und Spur** | Einflüsse auf die Spur (Nahrungsgeruch, dunkel, Lockwolke stärken; hell, Abschreckwolke schwächen; F179), dann Partikel bewegen und Spur legen, dann Spur verteilen und verblassen lassen (Abschnitt 6). |
+| 7 | **Wachstum** | Kandidaten sind begehbare Felder neben dem Pilz. Ausgeschlossen: Wände, geschlossene Türen, trockene Felder ohne Lockwolke (F156). Es wachsen die Kandidaten mit der stärksten Spur, höchstens so viele, wie die Ausbreitungsrate erlaubt (F158). Ein neues Feld bekommt 1 B von einem Nachbar-Pilzfeld, das genug B hat **[V]**. Fehlt B, steht die Front still. Abgetrennte Teile wachsen zurück zum Hauptteil (F138). |
+| 8 | **Werkzeuge** | Wolken altern und verfallen (F119b). Verbindungswege der Anker werden erneuert, wenn sich das Netz verändert hat (F120b). Der Expansionsdrang läuft durch seine Übergangszeit (F130b). Fundstücke, die der Pilz berührt, wirken (F169). |
+| 9 | **Türen und Schalter** | Schalter lösen aus, wenn der Pilz ihr Feld berührt und wieder verlassen hat (F124c). Eine Tür ist offen, solange der Pilz A und B verbindet (F172). Schließt sie, wird sie zur Wand, und die Biomasse in der Tür geht an die Nachbarfelder (B4, F173). |
+| 10 | **Prüfungen** | Zusammenhängende Teile bestimmen, wenn sich das Netz verändert hat; der größte ist der Hauptteil (F138). Stirbt er, ist das Level verloren (F134). Hunger-Zähler (B2, B3), Freigabe von „Fruchten“ (F164), Fortschritt der Sporenbildung (F112, F148), Nebel „gesehen“, Prüfsumme. |
+
+**Regeln für Abbau und Zusammenhalt [V]:** Ob ein Abbau das Netz zerteilt, wird **örtlich** geprüft. Bilden die Pilz-Nachbarn eines Feldes rundherum einen einzigen zusammenhängenden Bogen, zerteilt sein Abbau nichts. Das ist schnell und sicher; es verbietet manchmal einen Abbau, der eigentlich erlaubt wäre.
+
+---
+
+## 5. Modifikator-System
+
+### 5.1 Aufbau
+
+Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Abschnitt 4):
+
+- Jede Rate hat einen **Basiswert** und eine Liste von **Boni**. Jeder Bonus hat eine **Quelle** (z. B. „dunkel“, „Mutation X“, „Expansionsdrang hoch“) und einen Prozentwert.
+- **Ergebnis = Basis + Basis × Summe der Boni ÷ 100** (F159), abwärts gerundet.
+- **Untergrenze:** mindestens 10 % der Basis (F163).
+- **Aufschlüsselung:** Jede Rate kann ihre Zusammensetzung als Liste ausgeben, z. B. „Basis 10, dunkel +50 %, Bonus +20 % = 17“. Die Oberfläche nutzt das später für die Tooltips.
+
+### 5.2 Ebenen der Boni
+
+| Ebene | Beispiele | Gilt für |
+|---|---|---|
+| global | Mutationen, Expansionsdrang | den ganzen Pilz |
+| Gelände | hell, dunkel, trocken, nass | einzelne Felder (9 Kombinationen) |
+| befristet | Fundstücke | den ganzen Pilz, solange sie wirken |
+
+### 5.3 Rechenweg für Leistung [V]
+
+Ändert sich ein Bonus, werden für jede Rate die **9 Geländekombinationen** einmal vorausberechnet und in einer kleinen Tabelle gespeichert. Im Tick liest jedes Feld seinen Wert nur aus der Tabelle (`rate[terrain_class[i]]`). Der Aufwand je Feld ist dadurch ein einziger Zugriff.
+
+### 5.4 Startwerte
+
+**Umrechnung:**
+
+- **Zeit:** Der Prototyp lief bei Tempo 5 mit etwa 5 Ticks pro Sekunde (abgeleitet aus Version 9, Teil D3). Neu sind es 10 Ticks pro Sekunde. Damit sich das Spiel gleich schnell anfühlt, werden **alle Mengen je Tick halbiert** und **alle Dauern in Ticks verdoppelt**. Das gilt auch für Tick-Angaben in Konzept v2, z. B. die 20 Ticks Übergangszeit (siehe O2).
+- **Fläche:** Ein Prototyp-Feld wird zu 10 feinen Feldern. Werte **je Feld** (Mindestdicke, Raten je Feld, Verbrauch je B) bleiben **je feinem Feld** gleich. **Gesamtmengen** (Nahrungsvorkommen, Startbiomasse, Mindestbiomasse im Licht) werden **mit 10 multipliziert**. So hat dieselbe Fläche dieselben Verhältnisse wie im Prototyp.
+- **Länge:** Reichweiten und Radien × 3,16, gerundet.
+
+**Raten (Basiswerte, je feinem Feld und Tick bei 10 Ticks/s):**
+
+| Rate | Startwert | Herkunft |
+|---|---|---|
+| Verdauung (N → E) | 2,5 N je Feld | [v9] Aufnahme 5 E je B bei 1 B, halbiert; neu unabhängig von der Dicke |
+| Umwandlung (E → B) | 0,05 B je Feld | [v9] Adern 0,1 B je Tick, halbiert |
+| Ausbreitung | 5 neue Felder je Tick (ganzer Pilz) | [v9] 1 Prototyp-Feld je Tick = 10 feine Felder, halbiert |
+| Recycling (B → N) | 0,5 B je Feld, ergibt 0,4 N | [v9] Rückzug 1 B je Tick, halbiert; Verlust 20 % aus F146 |
+| Transport | 0,5 N je B des dünneren Feldes und Kante | [v9] 1 E je B, halbiert |
+| Grundverbrauch | 0,0015 E je B | [v9] 0,003 E je B, halbiert |
+
+**Weitere Werte:**
+
+| Wert | Startwert | Herkunft |
+|---|---|---|
+| Mindestdicke | 1 B je Feld | F180a |
+| Kosten eines neuen Feldes | 1 B | F158, [v9] |
+| Zieldicke einer Ader | 1 B + 1 B je 0,5 N Durchfluss | [v9] `targetPerFlow` 1, umgerechnet |
+| Reserve (Bedarf meldet sich darunter) | Energie für 200 Ticks Grundverbrauch | [v9] 100 Ticks, verdoppelt |
+| Abbau ohne Durchfluss nach | 30 Ticks | [v9] 15 Ticks, verdoppelt |
+| Untergrenze jeder Rate | 10 % der Basis | F163 |
+| hell: Energie-Aufschlag | 0,25 E je Feld und Tick | [v9] Gefahrenzone 0,5 E, halbiert |
+| dunkel: Bonus Umwandlung | +50 % | [V] |
+| trocken: Biomasseverlust | 0,05 B je Feld und Tick | [V] |
+| nass: Bonus Transport und Ausbreitung | je +50 % | [V] |
+| Ausbreitung ohne Wolke | −50 % | [v9] ohne Lockpunkt halb so schnell |
+| Expansionsdrang niedrig | Ausbreitung ohne Wolke −50 %, Grundverbrauch −20 % | [V] |
+| Expansionsdrang hoch | Ausbreitung ohne Wolke +50 %, Grundverbrauch +20 % | [V] |
+| Übergangszeit Expansionsdrang | 40 Ticks | F130b (20), verdoppelt |
+| Lock-/Abschreckwolke: Reichweite | 19 feine Felder | F117, F168b (6) × 3,16 |
+| Lock-/Abschreckwolke: Anzahl | je 1 | F119a, F168b |
+| Lock-/Abschreckwolke: Dauer | 300 Ticks (30 s) | [V] |
+| Anker: Anzahl | 1 | F120c |
+| Natürlicher Hunger nach | 600 Ticks ohne Verdauung (60 s) | [V] |
+| Startbiomasse | 60 B auf 7 Feldern (Startfeld und Ring) | [v9] Basis 6 B × 10; Verteilung [V] |
+| Start-Energie | 900 E, auf die Startfelder verteilt | [v9] 90 E × 10 |
+| Nahrung klein (1 grobes Feld) | 1 200 N | [v9] 120 E × 10 |
+| Nahrung mittel (2–5 grobe Felder) | 15 000 N | [v9] Testempfehlung `foodMid` 1 500 × 10 |
+| Nahrung groß (6 grobe Felder) | 300 000 N | [v9] 30 000 E × 10 |
+| Geruchsradius | Zahl der groben Felder des Vorkommens × 3,16 | [v9] |
+| Bakterium | 120 N, bewegt sich alle 10 Ticks um 1 Feld | [V] |
+| Happen (Fundstück) | 500 N | [v9] 50 E × 10 |
+| Mindestbiomasse im Licht | 5 000 B, je Level einstellbar | [v9] Eigenbedarf der Basis 500 B × 10 |
+| Sporen | 1 Spore je 100 B im Licht | [V] |
+| Dauer der Sporenbildung | 1 Tick je 10 B im Licht | [V] |
+| Mindestzahl Sporen | 50 | [V] |
+| Sternschwellen | 1 Stern = Mindestzahl; 2 Sterne = × 1,5; 3 Sterne = × 2 | [V], je Level einstellbar |
+
+Alle Werte sind Balance-Werte (Konzept v2, Abschnitt 13.2) und stehen gesammelt in `sim_config.gd`.
+
+---
+
+## 6. Partikel und Spur
+
+### 6.1 Rolle
+
+Die **Felder sind die Wahrheit** (Konzept v2, Abschnitt 9). Die Partikel bestimmen nur, **wohin** der Pilz bevorzugt wächst: Das Wachstum wählt Nachbarfelder mit starker Spur.
+
+### 6.2 Bewegung (F189: von Feld zu Feld)
+
+Jedes Partikel hat ein Feld und eine Richtung (eine von 6). In jedem Tick:
+
+1. **Tasten:** Die Spur wird an drei Stellen gelesen, schräg links vorn, geradeaus und schräg rechts vorn, jeweils im **Tastabstand** (Startwert 3 Felder **[V]**).
+2. **Drehen:** zur stärksten Stelle. Bei Gleichstand geradeaus; sind links und rechts gleich stark, entscheidet der Zufall.
+3. **Schritt:** ein Feld in die neue Richtung, wenn das Feld erlaubt ist. Sonst wählt das Partikel zufällig eine neue Richtung.
+4. **Spur legen:** Das Partikel erhöht die Spur in seinem Feld.
+
+**Erlaubte Felder [V]:** Pilzfelder und ein **Saum** von 1 Feld rund um den Pilz. Über den Saum tragen die Partikel die Spur an die Front, und das Wachstum folgt ihr. Partikel, die nach einem Abbau außerhalb liegen, werden auf ein zufälliges Pilzfeld versetzt.
+
+**Zahl [V]:** 1 Partikel je 10 Pilzfelder, höchstens 2 000 (Startwert; die Leistungsmessung entscheidet).
+
+### 6.3 Spur
+
+- **Einflüsse** (F179), jeweils ein Basiswert mit Boni:
+  - Nahrungsgeruch: Spur kommt hinzu, stärker zur Quelle hin. Er breitet sich nur durch offene Gänge aus; die Fläche wird beim Laden einmal vorberechnet.
+  - dunkel: etwas Spur kommt hinzu, weniger als bei Nahrung (F162)
+  - Lockwolke: Spur kommt hinzu, innerhalb der Reichweite und nur durch offene Gänge (F118)
+  - hell und Abschreckwolke: Spur verblasst dort zusätzlich
+- **Verteilen:** Jedes Feld gibt einen Teil seiner Spur an die Nachbarn ab.
+- **Verblassen:** Die Spur nimmt jeden Tick um einen festen Anteil ab.
+- Spur verteilen und verblassen laufen nur in der **aktiven Fläche** (Rechteck um den Pilz plus Rand).
+
+### 6.4 Feste Regeln neben der Spur
+
+- Ins Trockene wächst der Pilz nur, wenn eine Lockwolke wirkt (F156).
+- Anker halten unabhängig von der Spur (F120).
+
+### 6.5 Gekapselt für einen späteren Umbau
+
+Die übrige Simulation sieht nur die **Spurkarte**. Ein späterer Wechsel auf feine Positionen (F189) betrifft deshalb nur `step_particles.gd`.
+
+---
+
+## 7. Determinismus
+
+| Regel | Umsetzung |
+|---|---|
+| Nur Ganzzahlen (F188) | keine Kommazahlen in der Simulation, auch nicht in Zwischenrechnungen |
+| Eigener Zufall [V] | ein einfacher Ganzzahl-Zufallsgenerator in `rng.gd`; keine Godot-Zufallsfunktionen, die mit Kommazahlen arbeiten |
+| Getrennte Zufallsströme [V] | je einer für Partikel, Bakterien und Gleichstände beim Wachstum. So ändert eine Änderung bei den Bakterien nicht die Partikelbahnen. |
+| Feste Reihenfolge | Felder immer nach Nummer, Partikel immer nach Nummer, Hilfs-Arrays bei gegenseitiger Beeinflussung (Abschnitt 4) |
+| Keine Uhrzeit | Die Simulation kennt nur Ticks, nie die echte Zeit. |
+| Befehle mit Tick | Jede Eingabe wird mit ihrem Tick gespeichert. Level + Seed + Befehlsliste ergeben immer denselben Ablauf. |
+
+**Tests:**
+
+1. Zweimal derselbe Lauf → gleiche Prüfsumme nach jedem Tick.
+2. Derselbe Lauf auf **deinem Windows-PC und in der Claude-Umgebung (Linux)** → gleiche Prüfsumme am Ende. Das prüft F188 direkt.
+
+---
+
+## 8. Leistungsmessung
+
+### 8.1 Ziel
+
+| Punkt | Wert |
+|---|---|
+| Messort | PC (F190) |
+| Testfall | Level der Prototyp-Größe (≈ 25 000 Felder), Pilz auf etwa 30 % der Fläche, 2 000 Partikel, 1 Lockwolke |
+| Ziel am PC [V] | **höchstens 5 ms je Tick** |
+| Begründung [V] | Bei 10 Ticks pro Sekunde darf die Simulation auf dem Handy etwa 30 % der Rechenzeit nehmen, also rund 30 ms je Tick. Ein Handy ist grob 4- bis 6-mal langsamer als ein PC (**Schätzung, nicht geprüft**). Daraus folgen etwa 5 ms am PC. |
+
+### 8.2 Messung
+
+- Zeit **je Schritt** des Ticks (Abschnitt 4), damit sichtbar wird, wo die Zeit hängt
+- Mittelwert und Höchstwert über 1 000 Ticks
+- Ausgabe als Tabelle in der Konsole und als Datei
+- Eine erste **Vorab-Messung** gleich zu Beginn: eine reine Schleife über 25 000 Felder. Sie zeigt früh, wie schnell GDScript auf deinem PC ist.
+
+### 8.3 Wenn das Ziel nicht erreicht wird
+
+Gegenmaßnahmen in dieser Reihenfolge:
+
+1. nur aktive Felder bearbeiten (Pilz, Front, aktive Fläche) statt der ganzen Karte
+2. teure Schritte seltener rechnen, z. B. Spur verteilen nur jeden 2. Tick
+3. weniger Partikel
+4. Tickrate senken (Einstellwert, F187)
+5. die rechenintensivsten Teile in C++ auslagern (GDExtension). Das macht den Aufbau deutlich aufwendiger und wäre eine **eigene Entscheidung** (siehe O9).
+
+---
+
+## 9. Test-Level (F174, F191)
+
+### 9.1 Format
+
+Eine Textdatei je Level in `godot/levels/`, im **groben Prototyp-Raster**. Sie hat mehrere **Ebenen** mit je einem Zeichen pro grobem Feld. Dadurch lässt sie sich gut lesen, von Hand ändern und vom Generator schreiben.
+
+```
+# Schleimpilz-Level
+name = Test 1 – Freifläche
+seed = 1
+size = 61 x 41
+start = 10, 20
+start_b = 60
+fruit_min_b = 5000
+
+[walls]          # . Boden   # Wand   D Tür
+#############...
+#...........#...
+
+[light]          # . normal  h hell   d dunkel
+.............
+
+[moisture]       # . normal  t trocken  n nass
+.............
+
+[objects]        # eine Zeile je Objekt, Koordinaten grob
+food    30,12  15000
+food    31,12  15000
+bacteria 20,8
+item    happen 40,30
+door    1  felder 25,10 25,11  a 22,10  b 28,12
+switch  44,5   door 1  open
+```
+
+- Koordinaten in der Level-Datei sind **grob**, die Simulation rechnet um.
+- Mehrere `food`-Zeilen mit benachbarten Feldern bilden ein Vorkommen.
+- Die genaue Schreibweise wird beim Bau festgelegt. Ein Prüfprogramm meldet Fehler mit Zeilennummer.
+- **Grenze:** Nichts kann feiner sein als ein grobes Feld (siehe O7).
+
+### 9.2 Erste Test-Level [V]
+
+| Nr. | Name | Prüft |
+|---|---|---|
+| T1 | Freifläche | Verdauung, Transport, Adern, Wachstum, Spur ohne Werkzeuge |
+| T2 | Labyrinth | Geruch durch Gänge, Wandern ohne Nahrung, Lockwolke |
+| T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen |
+| T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne |
+| T5 | Steg | Anker, Verbindung halten, Umzug über einen schmalen Gang |
+| T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke |
+| T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen |
+| T8 | Prototyp Level 1 | umgewandelte Karte aus dem Prototyp; volle Größe für die Leistungsmessung |
+
+Die Test-Level werden nicht ausgeliefert (F174).
+
+---
+
+## 10. Test-Spieler: Grundlage (F192)
+
+### 10.1 Befehlsschnittstelle
+
+Die Simulation nimmt Eingaben **nur als Befehle** an. Die spätere Oberfläche nutzt dieselben Befehle wie der Test-Spieler.
+
+| Befehl | Bedeutung |
+|---|---|
+| `lock x,y` / `lock_weg n` | Lockwolke setzen / entfernen |
+| `abschreck x,y` / `abschreck_weg n` | Abschreckwolke setzen / entfernen |
+| `anker x,y` / `anker_weg n` | Anker setzen / entfernen |
+| `drang niedrig/mittel/hoch` | Expansionsdrang umschalten |
+| `vorbereiten` | Fruchtung vorbereiten (endgültig, F166) |
+| `fruchten` | Fruchten auslösen (wenn freigegeben, F164) |
+
+### 10.2 Befehlsliste
+
+Eine Textdatei: Level, Seed, Zahl der Ticks, dann je Zeile `Tick Befehl`.
+
+```
+level = res://levels/t2_labyrinth.txt
+seed  = 1
+ticks = 3000
+0     drang hoch
+120   lock 34,18
+400   lock_weg 1
+```
+
+Koordinaten in Befehlslisten sind **fein**, weil die Oberfläche später auch fein setzt.
+
+### 10.3 Auswertung
+
+- **Verlauf** als CSV alle 10 Ticks: Pilzfelder, Summe N, E, B, Hauptteil, Phase, Sporen. Die Datei lässt sich in Excel öffnen.
+- **Ergebnis:** gewonnen/verloren, Tick, Sporen, Sterne, Prüfsumme
+- **Ereignisse** mit Tick: Tür auf/zu, Schalter, Netz getrennt, Befehl abgelehnt
+
+### 10.4 Zustandsbild
+
+`snapshot.gd` schreibt den Zustand als PNG (Gelände, Pilzdicke, Spur, Partikel). Das ist **keine Spielgrafik**, sondern ein Prüfbild für dich und für Claude, bis Schritt 5 steht.
+
+---
+
+## 11. Reihenfolge der Umsetzung
+
+Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt wird committet.
+
+| Nr. | Inhalt | Fertig, wenn |
+|---|---|---|
+| S1 | Godot ohne Fenster in der Claude-Umgebung und bei dir; Testlauf-Gerüst | `run_tests.gd` meldet „0 Tests, bestanden“ an beiden Orten |
+| S2 | Hexraster, Zufall, Level-Lader, T1 und T8; Vorab-Messung | Raster-Tests bestehen; T8 wird geladen; Zustandsbild sieht aus wie die Prototyp-Karte |
+| S3 | Modifikator-System, `sim_config.gd` | Rechenbeispiel aus F159 (10, +50 %, +20 % → 17) und Untergrenze bestehen |
+| S4 | Ressourcenkette (Schritte 1–5) an einem festen Pilz ohne Wachstum | Mengenbilanz geht auf: Was verschwindet, ist genau Verbrauch und Recyclingverlust |
+| S5 | Wachstum, zuerst nur mit Geruch als Spur; Befehle und Abspielen | Pilz findet in T1 die Nahrung; Determinismus-Test besteht |
+| S6 | Partikel und Spur | Netz bildet Adern statt Flächen (Zustandsbild) |
+| S7 | **Leistungsmessung** mit T8 | Messtabelle liegt vor; Entscheidung, ob Gegenmaßnahmen nötig sind |
+| S8 | Werkzeuge: Wolken, Anker, Expansionsdrang, Fundstücke | T2 und T5 per Befehlsliste lösbar |
+| S9 | Zusammenhalt, Hauptteil, Wandern, Wiederanschluss | Tests mit getrenntem Netz bestehen |
+| S10 | Türen und Schalter | T6 per Befehlsliste lösbar |
+| S11 | Hunger, Fruchtung, Sporen, Sterne | T4 per Befehlsliste gewinnbar |
+| S12 | Bakterien | T7 |
+| S13 | Gelände-Wirkungen vollständig, T3 | alle Test-Level laufen; Prüfsumme Windows = Linux |
+
+**Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
+
+---
+
+## 12. Offene Fragen
+
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F195**.
+
+| Nr. | Frage | Vorschlag |
+|---|---|---|
+| O1 | **Genauigkeit:** Tausendstel reichen für den Grundverbrauch nicht (Abschnitt 3.2). | Mengen in **Zehntausendsteln** (1 B = 10 000). Das bleibt ganzzahlig und reicht für alle Werte. |
+| O2 | **Zeitumrechnung:** Gelten Tick-Angaben im Konzept (z. B. 20 Ticks Übergang) als Prototyp-Ticks und werden verdoppelt? | ja, wie in 5.4 |
+| O3 | **Hauptteil:** Ist „der größte Teil“ (F138) der mit der meisten Biomasse oder mit den meisten Feldern? | meiste Biomasse |
+| O4 | **Abschreckwolke:** Schwächt sie nur die Spur (F179), oder baut der Pilz darin auch aktiv ab? | auch aktiver Abbau (außer Anker), sonst wirkt sie zu träge |
+| O5 | **Sporenbildung:** Was passiert, wenn die Biomasse im Licht während der Sporenbildung unter die Mindestmenge fällt (F112)? | Fortschritt pausiert, bis die Menge wieder erreicht ist |
+| O6 | **Feld ohne Energie:** Wird es geordnet abgebaut (wie Version 9), oder stirbt es mit Verlust? | geordneter Abbau, solange das Netz nicht zerteilt wird; sonst Verlust wie Version 9 |
+| O7 | **Level-Details feiner als ein grobes Feld** (F191) | erst bei Bedarf eine zusätzliche feine Ebene im Format |
+| O8 | **Verdauung 1 N → 1 E**, ohne Verlust? | ja |
+| O9 | **C++ (GDExtension)**, falls GDScript zu langsam ist | erst nach der Messung in S7 entscheiden |
+| O10 | **Code-Sprache:** Bezeichner Englisch, Kommentare Deutsch? | ja |
