@@ -42,6 +42,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F214 | **Schleimspur (v9) übernommen:** Wo sich der Pilz zurückgezogen hat, wächst er nur gelockt wieder hin. Die Spur verblasst nach 50 Prototyp-Ticks (≈ 10 s, Balance-Wert). |
 | F215 | Nach S7: **erst mit S8 weitermachen**; die Messung am PC des Nutzers folgt später, danach Entscheidung über weitere Leistungsmaßnahmen (8.3, O9). |
 | F216 | **Anker hält nur sein Feld.** Der Pilz zieht sich von dort nie zurück (kein Abbau, Wandern, Abschrecken, Hunger). Eine Verbindung wird **nicht** gehalten. Reißt das Netz, ist der Teil mit dem Anker der **Hauptteil**, auch wenn er kleiner ist; so legt der Spieler den Hauptteil fest. Im Extrem zieht sich der Pilz ganz auf das Ankerfeld zurück oder bedeckt die ganze Karte. **Ersetzt F120b** und ergänzt F198. |
+| F217 | Nach S8: **selbstständig weiter bis S13** wie bei F211 (Spielfragen einzeln, kurze Meldung nach jedem Schritt, Halt nach S13). |
 
 ---
 
@@ -579,7 +580,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F217**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F218**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
