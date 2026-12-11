@@ -44,6 +44,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F216 | **Anker hält nur sein Feld.** Der Pilz zieht sich von dort nie zurück (kein Abbau, Wandern, Abschrecken, Hunger). Eine Verbindung wird **nicht** gehalten. Reißt das Netz, ist der Teil mit dem Anker der **Hauptteil**, auch wenn er kleiner ist; so legt der Spieler den Hauptteil fest. Im Extrem zieht sich der Pilz ganz auf das Ankerfeld zurück oder bedeckt die ganze Karte. **Ersetzt F120b** und ergänzt F198. |
 | F217 | Nach S8: **selbstständig weiter bis S13** wie bei F211 (Spielfragen einzeln, kurze Meldung nach jedem Schritt, Halt nach S13). |
 | F218 | **Mehrere Anker in verschiedenen Teilen:** Hauptteil ist der Teil mit den **meisten Ankern**, bei Gleichstand der mit der meisten Biomasse. |
+| F219 | **Zwei Türarten:** Eine **Stromkreis-Tür** hat Anschlusspunkte A und B und reagiert nur auf den Pilz (F172). Eine **Schalter-Tür** hat keine A/B-Punkte, nur Schalter öffnen oder schließen sie, dauerhaft (F124). |
 
 ---
 
@@ -586,7 +587,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F219**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F220**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

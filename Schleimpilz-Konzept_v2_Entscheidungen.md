@@ -228,6 +228,7 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 |---|---|
 | F172 | Eine Tür ist eine Wand, die sich öffnen kann. Sie ist **offen, solange der Pilz zwei Anschlusspunkte A und B durchgehend verbindet** (Stromkreis). |
 | F173 | Wird der Stromkreis unterbrochen, **schließt die Tür sofort** und trennt den Pilz. Abgetrennte Teile leben weiter und können nach erneutem Öffnen wieder angeschlossen werden (F138). Ist der abgetrennte Teil größer, wird er zum Hauptteil (F154). |
+| F219 | Zwei Türarten: **Stromkreis-Tür** (A und B, nur der Pilz) und **Schalter-Tür** (nur Schalter, dauerhaft). Details im Simulationsplan. |
 | B4 | Die Biomasse der Felder direkt in der Tür geht an die **Nachbarfelder** über und nicht verloren. |
 
 ### 7.3 Schalter
@@ -373,5 +374,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F219** (F185–F218 im Simulationsplan).
+- Fragenummern fortsetzen ab **F220** (F185–F219 im Simulationsplan).
 
