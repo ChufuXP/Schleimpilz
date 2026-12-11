@@ -46,6 +46,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F218 | **Mehrere Anker in verschiedenen Teilen:** Hauptteil ist der Teil mit den **meisten Ankern**, bei Gleichstand der mit der meisten Biomasse. |
 | F219 | **Zwei Türarten:** Eine **Stromkreis-Tür** hat Anschlusspunkte A und B und reagiert nur auf den Pilz (F172). Eine **Schalter-Tür** hat keine A/B-Punkte, nur Schalter öffnen oder schließen sie, dauerhaft (F124). |
 | F220 | **Schalter wirken einmalig:** Im Level steht je Schalter „öffnen“ oder „schließen“. Er löst beim ersten Berühren und Verlassen aus und ist danach verbraucht. |
+| F221 | **Licht neutral** (bei Hunger und nach „Fruchtung vorbereiten“, F155): Das Meiden **und** der Energie-Aufschlag im Hellen fallen weg. |
 
 ---
 
@@ -595,7 +596,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F221**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F222**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
