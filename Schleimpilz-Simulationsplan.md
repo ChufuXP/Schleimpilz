@@ -38,6 +38,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F210 | Nach der Vorab-Messung (8.2a): **F190 bleibt** (Messung vorerst nur am PC). Von Anfang an eingebaut werden: nur aktive Felder bearbeiten, Simulation in einem **eigenen Thread**, Tickrate als Stellschraube (F187). Über weitere Schritte (u. a. C++, O9) wird bei S7 entschieden. |
 | F211 | Umsetzung bis S7 selbstständig; fachliche Lücken werden einzeln gefragt, technische Details mit [V] gekennzeichnet. |
 | F212 | **Verdauung nach Bedarf:** Ein Feld verdaut nur so viel, wie es an Energie braucht (fehlende Reserve + Energie zum Verdicken), höchstens die Verdauungsrate. Der Rest bleibt Nahrung und fließt weiter. Ergänzt F109. |
+| F213 | **Pilz ohne Geruch bleibt blind:** Nahrung außerhalb der Geruchsreichweite findet er nicht von selbst. Der Spieler führt ihn mit der Lockwolke. Die Partikel erkunden nicht über den Saum hinaus (6.2). |
 
 ---
 
@@ -498,7 +499,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 | S2 | Hexraster, Zufall, Level-Lader, T1 und T8; Vorab-Messung | Raster-Tests bestehen; T8 wird geladen; Zustandsbild sieht aus wie die Prototyp-Karte |
 | S3 | Modifikator-System, `sim_config.gd` | Rechenbeispiel aus F159 (10, +50 %, +20 % → 17) und Untergrenze bestehen |
 | S4 | Ressourcenkette (Schritte 1–5) an einem festen Pilz ohne Wachstum | Mengenbilanz geht auf: Was verschwindet, ist genau Verbrauch und Recyclingverlust |
-| S5 | Wachstum, zuerst nur mit Geruch als Spur; Befehle und Abspielen | Pilz findet in T1 die Nahrung; Determinismus-Test besteht |
+| S5 | Wachstum, zuerst nur mit Geruch als Spur; Befehle und Abspielen | Pilz wächst in Geruchsreichweite ins Vorkommen; Determinismus-Test besteht (T1 vom Start aus erst mit Lockwolke, F213) |
 | S6 | Partikel und Spur | Netz bildet Adern statt Flächen (Zustandsbild) |
 | S7 | **Leistungsmessung** mit T8 | Messtabelle liegt vor; Entscheidung, ob Gegenmaßnahmen nötig sind |
 | S8 | Werkzeuge: Wolken, Anker, Expansionsdrang, Fundstücke | T2 und T5 per Befehlsliste lösbar |
@@ -527,13 +528,13 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U9 | Ein Vorkommen gilt als leer, wenn keines seiner Felder mehr Nahrung hat; dann verliert es den Geruch | |
 | U10 | Geruch ist eine eigene Ebene und wird bei der Wahl der Kandidaten zur Spur addiert; Reichweite = Größe des Vorkommens in groben Feldern × 2 feine Felder | |
 
-**Stand S5:** Ein Pilz in Geruchsreichweite wächst zuverlässig ins Vorkommen (Test `test_grows_into_food`). In T1 ab dem Startfeld findet der Pilz die Nahrung **nicht**: Die Nahrung liegt außerhalb der Geruchsreichweite, und ohne Lockwolke (S8) wächst er dann ziellos und schrumpft. Das ist eine offene Spielfrage (Kapitel 12).
+**Stand S5:** Ein Pilz in Geruchsreichweite wächst zuverlässig ins Vorkommen (Test `test_grows_into_food`). In T1 ab dem Startfeld findet der Pilz die Nahrung **nicht**: Die Nahrung liegt außerhalb der Geruchsreichweite, und ohne Lockwolke (S8) wächst er dann ziellos und schrumpft. So gewollt (F213).
 
 ---
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F195**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F214**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
