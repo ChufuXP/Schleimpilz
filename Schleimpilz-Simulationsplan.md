@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (6. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (7. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -26,6 +26,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F197 | **Zeitumrechnung:** Alle Tick-Angaben aus Version 9 und Konzept v2 gelten als Prototyp-Ticks (≈ 5 je Sekunde): Mengen je Tick werden halbiert, Dauern verdoppelt. |
 | F198 | **Hauptteil** (F138) ist der zusammenhängende Teil mit der **meisten Biomasse**. |
 | F199 | **Abschreckwolke:** schwächt die Spur **und** merkt Pilzfelder in ihr zum Abbau vor, auch Adern mit Durchfluss. Ausgenommen: Anker mit ihrer Verbindung (F120a) und Felder, deren Abbau das Netz zerteilen würde. |
+| F200 | **Sporenbildung:** Fällt die Biomasse im Licht unter die Mindestmenge, **pausiert** der Fortschritt, bis sie wieder erreicht ist. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -492,9 +493,10 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 | O2 | ~~Zeitumrechnung~~ | entschieden: F197 |
 | O3 | ~~Hauptteil~~ | entschieden: F198 |
 | O4 | ~~Abschreckwolke~~ | entschieden: F199 |
-| O5 | **Sporenbildung:** Was passiert, wenn die Biomasse im Licht während der Sporenbildung unter die Mindestmenge fällt (F112)? | Fortschritt pausiert, bis die Menge wieder erreicht ist |
+| O5 | ~~Sporenbildung~~ | entschieden: F200 |
 | O6 | **Feld ohne Energie:** Wird es geordnet abgebaut (wie Version 9), oder stirbt es mit Verlust? | geordneter Abbau, solange das Netz nicht zerteilt wird; sonst Verlust wie Version 9 |
 | O7 | **Level-Details feiner als ein grobes Feld** (F191) | erst bei Bedarf eine zusätzliche feine Ebene im Format |
 | O8 | **Verdauung 1 N → 1 E**, ohne Verlust? | ja |
 | O9 | **C++ (GDExtension)**, falls GDScript zu langsam ist | erst nach der Messung in S7 entscheiden |
 | O10 | **Code-Sprache:** Bezeichner Englisch, Kommentare Deutsch? | ja |
+| O11 | **Sporenzahl:** Zählt die Biomasse im Licht beim Tippen auf „Fruchten“ oder am Ende der Sporenbildung (F141, F148)? | beim Tippen auf „Fruchten“; sie legt auch die Dauer fest |
