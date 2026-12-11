@@ -43,6 +43,7 @@ Voraussetzung: Godot ist eingerichtet und das Projekt wurde einmal im Editor ge�
    ```
 
 5. Erwartet: eine Liste mit `ok` je Test und am Ende `… Tests, bestanden`. Steht dort `FEHLER` oder `fehlgeschlagen`: den Text an Claude geben.
+6. **Prüfsumme Windows = Linux (S13):** Der Test `test_checksums.gd` vergleicht die Prüfsummen aller Test-Level mit `tests/pruefsummen.txt` (erzeugt unter Linux). Besteht er unter Windows, rechnet die Simulation auf beiden Systemen gleich.
 
 ## Weitere Werkzeuge ohne Fenster
 
@@ -55,6 +56,7 @@ Gleicher Aufruf wie bei den Tests, nur ein anderes Skript:
 | Zustandsbild eines Levels als PNG | `-s res://tests/snapshot.gd -- res://levels/t8_prototyp_level1.txt C:/Temp/t8.png` |
 | Befehlsliste abspielen (Ergebnis: `verlauf.csv`, `ergebnis.txt`, `ende.png`) | `-s res://tests/replay.gd -- BEFEHLSLISTE AUSGABEORDNER` |
 | Pilz mit Lockwolken zu Zielen führen und Befehlsliste schreiben | `-s res://tests/guide.gd -- LEVEL X,Y;X,Y TICKS AUSGABE [WANN:befehl:wert …]` (WANN = Tick, `Z2` = wenn Ziel 2 erreicht, `Z2+5` = 5 Ticks danach) |
+| Referenz-Prüfsummen neu schreiben (nur nach gewollter Änderung der Simulation) | `-s res://tests/checksums.gd` |
 | Lösung T6 erzeugen (Beispiel) | `-s res://tests/guide.gd -- res://levels/t6_tuer_schalter.txt "20,6;34,6;52,20" 1600 C:/Temp/t6.txt Z2+5:abschreck:34,6 Z3+10:anker:52,20` |
 | Lösung T2 ansehen | `-s res://tests/replay.gd -- res://levels/t2_loesung.txt C:/Temp/t2` |
 

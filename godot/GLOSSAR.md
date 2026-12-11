@@ -178,7 +178,8 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Tick | `tick` | | im Code |
 | Zufallsgenerator | `rng.gd` | Xorshift32, nur Ganzzahlen | im Code |
 | Seed | `seed` | | im Code |
-| Prüfsumme | `checksum` | | im Code |
+| Prüfsumme | `checksum` | SHA-256 über den ganzen Zustand | im Code |
+| Referenz-Prüfsummen | `tests/pruefsummen.txt`, `checksum_cases.gd`, `checksums.gd` | gespeicherte Prüfsummen aller Test-Level; Vergleich Windows = Linux | im Code |
 | Befehl | `command`, `commands.gd` | wird in Schritt 0 ausgeführt oder mit Grund abgelehnt | im Code |
 | Befehlsliste | `command list`, `replay.gd` | Textdatei, wird ohne Grafik abgespielt | im Code |
 | Level-Lader | `level_loader.gd` | liest Level-Dateien, baut den Startzustand | im Code |

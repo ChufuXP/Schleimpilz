@@ -136,6 +136,7 @@ static func _mark_allowed(sim) -> void:
 	if _allowed_map.size() != n:
 		_allowed_map.resize(n)
 		_allowed_map.fill(0)
+		_allowed_list.resize(0)   # Liste gehörte zu einem anderen Raster (anderes Level)
 	for i in _allowed_list:
 		_allowed_map[i] = 0
 	_allowed_list.resize(0)

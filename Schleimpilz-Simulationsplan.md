@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (25. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S12 fertig
+Stand: 2026-12-11 (26. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S13 fertig (Windows-Prüfsumme offen)
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -475,7 +475,7 @@ switch  44,5   door 2  close                         # open oder close, einmalig
 |---|---|---|
 | T1 | Freifläche | Verdauung, Transport, Adern, Wachstum, Spur ohne Werkzeuge |
 | T2 | Labyrinth | Geruch durch Gänge, Wandern ohne Nahrung, Lockwolke (angelegt, Lösung `t2_loesung.txt`) |
-| T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen |
+| T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen (angelegt; Tests in `test_terrain.gd`) |
 | T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne (angelegt, Lösung `t4_loesung.txt`; Testwerte `fruit_min_b = 80`, `min_spores = 2`) |
 | T5 | Steg | Anker (F216), Umzug über einen schmalen Gang, Abschreckwolke (angelegt, Lösung `t5_loesung.txt`) |
 | T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke (angelegt, Lösung `t6_loesung.txt`) |
@@ -550,7 +550,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S12) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S13) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -598,6 +598,10 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U40 | Gefressen: Die Nahrung des Bakteriums geht in sein Feld; das Feld wird nicht sofort Pilz, sondern über das normale Wachstum (Nahrung zieht stark an) | Mengen bleiben im Versorgungsbaum; abweichend von Plan Schritt 0b |
 | U41 | Bakterien meiden Türfelder, auch offene; Türfelder zählen beim Einkreisen wie Wand | sonst stünde ein Bakterium beim Schließen in der Wand |
 | U42 | Einkreisen wird jeden Tick geprüft, gezogen wird nur alle 10 Ticks | |
+| U43 | Nass +50 % Ausbreitung: Das Guthaben gilt für den ganzen Pilz; ein neues Feld auf nassem Boden kostet dafür nur 1 / 1,5 Feld Guthaben | die Ausbreitung ist eine Rate des ganzen Pilzes, der Bonus hängt am Feld |
+| U44 | Referenz-Prüfsummen: T1, T3, T8 je 300 Ticks ohne Befehle, T2, T4, T5, T6, T7 mit ihrer Lösung; gespeichert in `tests/pruefsummen.txt` | Plan 3.6, Abschluss S13 |
+
+**Stand S13:** Alle Gelände-Wirkungen sind im Code; neu war nur „nass: Ausbreitung +50 %“ (U43). T3 angelegt, 7 Tests in `test_terrain.gd`. Alle Test-Level laufen (`test_checksums.gd`), die Prüfsummen stimmen auch, wenn vorher andere Level im selben Prozess liefen. Dabei gefunden und behoben: Eine statische Hilfsliste der Partikel passte nicht, wenn nacheinander Level verschiedener Größe liefen. **Offen:** derselbe Test unter Windows (Prüfsumme Windows = Linux). 89 Tests. Messung (Cloud, T8): Dauerlauf ~550 Pilzfelder 9,9 ms Mittel / 20,3 ms Höchst (S7: ~480 Felder 6,6 ms); volle Abdeckung ~1 860 Felder 16,7 ms / 23,3 ms (S7: 17,4 ms). Ziel 5 ms weiter nicht erreicht.
 
 **Stand S12:** T7 ist per Befehlsliste lösbar (`t7_loesung.txt`, Test in `test_levels.gd`): Mit der Lockwolke in die drei Sackgassen geführt, frisst der Pilz die Bakterien bei Tick 169, 357 und 507. 7 Tests in `test_bacteria.gd` (Laden, Ziehen nur auf freie Felder, Einkreisen, Wand zählt mit, Flucht durch eine Lücke, Geruch zieht mit, kein Wachstum auf das Bakterium). Das Zustandsbild zeigt Bakterien noch nicht.
 

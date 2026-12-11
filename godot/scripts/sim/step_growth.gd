@@ -85,7 +85,9 @@ static func growth(sim) -> void:
 	# Guthaben auffüllen
 	# Ausbreitung: mit Wolke volle Rate, ohne Wolke verringert (F122). Gilt, wenn
 	# ein Pilzfeld in der Lockwolke liegt (nur Teile in Reichweite folgen ihr).
-	var rate: int = sim.mods.get_rate("spread" if lured else "spread_free").global_value
+	var spread_rate = sim.mods.get_rate("spread" if lured else "spread_free")
+	var rate: int = spread_rate.global_value
+	var by_class: PackedInt64Array = spread_rate.by_class
 	sim.growth_budget = mini(sim.growth_budget + rate, BUDGET_CAP_CELLS * UNIT)
 
 	keys.sort()
@@ -137,7 +139,8 @@ static func growth(sim) -> void:
 			blocked = true
 			continue   # kein Nachbar mit genug Biomasse: dieser Kandidat wartet
 		_grow(sim, parent, cell)
-		sim.growth_budget -= UNIT
+		# Geländebonus (nass +50 %, F114d): ein Feld kostet dort entsprechend weniger [V]
+		sim.growth_budget -= UNIT * rate / maxi(1, by_class[state.terrain_class[cell]])
 		blocked = false
 	if blocked and not sim.fed:
 		_migrate(sim)
