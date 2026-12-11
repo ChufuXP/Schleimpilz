@@ -1,6 +1,6 @@
 # Schleimpilz – Konzept v2: Entscheidungen
 
-Stand: 2026-12-11 (5. Fassung, C1–C7, Rahmen und Gestaltung) · Überarbeitung des Konzepts für den Neubau in Godot
+Stand: 2026-12-11 (6. Fassung) · Überarbeitung des Konzepts für den Neubau in Godot · **Übergabedokument für die Weiterarbeit in einem neuen Chat (siehe Abschnitt 14)**
 
 Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es ergänzt `Schleimpilz-Spiel_Konzept.md` (Version 9) und ersetzt dort, wo es widerspricht. Die Fragenummern setzen die Zählung fort (F103 ff.).
 
@@ -13,19 +13,22 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | Nr. | Entscheidung |
 |---|---|
 | F1 | Kein 1:1-Port des Prototyps. Die HTML-Datei war eine Konzeptprüfung. Erst wird das Konzept überarbeitet, dann wird neu gebaut. |
-| F2 | Engine: **Godot 4**, aktuelle stabile Version (Stand Recherche: 4.7.x), Variante „Standard“ (nicht .NET). Renderer „Compatibility“ **[V]**. Die Einrichtung erfolgt angeleitet, ist aber noch nicht erledigt. |
+| F2 | Engine: **Godot 4**, aktuelle stabile Version (Stand Recherche: 4.7.x), Variante „Standard“ (nicht .NET). Renderer „Compatibility“ (mit F183 freigegeben). Die Einrichtung beim Auftraggeber ist **noch nicht erledigt**. |
 | F3 | Sprache: **GDScript** |
 | F4 | Zielplattform: **Android** |
 | R2/R3 | Entwicklungsrechner: Windows. Ein Android-Handy zum Testen ist vorhanden. |
 | F5, R4 | **Hybrid:** Gelände (Boden, Wände, Helligkeit, Feuchte) als Daten im **TileMapLayer**; darüber eine **eigene Ebene** für Pilz und Partikel; darüber der Nebel. Weil die Hexfelder unsichtbar sein sollen (F182), dient der TileMapLayer voraussichtlich nur als Datenträger bzw. Editor; das Gelände bekommt eine eigene, weiche Grafik (bei der Grafik zu klären). |
 | F6 | Grafikstil siehe Abschnitt 11 |
 | F7 | Die JS-Werkzeuge bleiben als Archiv. Ein neuer Test-Spieler entsteht in GDScript (headless), sobald die neuen Regeln feststehen. |
-| F8 | Der Prototyp kommt nach `prototype/` (noch nicht umgesetzt). |
+| F8 | Der Prototyp liegt in `prototype/` (umgesetzt). |
 | F182 | **Raster:** Hexfelder, **10 Felder pro Prototyp-Feld** (Fläche × 10, je Richtung ca. 3,2×; Karte der Prototyp-Größe ≈ 25 000 Felder). Die Hexfelder sind **nur Rechengrundlage** und in der Grafik **unsichtbar**. Die Leistung auf dem Handy wird früh gemessen. |
 | — | **Maßangaben** in diesem Dokument (Reichweiten, Gangbreiten, Ausbreitung pro Tick usw.) gelten in **Prototyp-Feldgrößen** und werden intern umgerechnet. |
 | F9 | **Nur Hochformat**, mit einer Hand spielbar, Werkzeuge in Daumenreichweite |
 | B1 | Das PWA-Ziel (F94.1) **entfällt**; gebaut wird mit Godot für Android. |
-| R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export |
+| R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export. Stand siehe Abschnitt 14. |
+| F181 | Die Mutationen im Einzelnen werden erst ausgearbeitet, wenn Test-Level spielbar sind. |
+| F183 | Claude legt das Godot-Projekt als Grundgerüst im Repo an (`godot/`); der Auftraggeber holt es mit GitHub Desktop und öffnet es in Godot. |
+| F184 | Nächster Arbeitsschritt: **Plan für die Simulation** als Markdown, zur Freigabe, noch ohne Code |
 
 ---
 
@@ -324,3 +327,51 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 ### 13.2 Balance-Werte (per Test zu ermitteln)
 
 Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht · Biomasseverlust im Trockenen · Recycling-Verlust · Mindestbiomasse im Licht · Dauer bis zum natürlichen Hunger · Sternschwellen · Untergrenze der Raten · Dauer der Wolken · Stufenwerte und Übergangszeit des Expansionsdrangs · Stärke der Spur-Einflüsse · Zahl der Partikel · Mutationspreise · Zahl der gleichzeitig offenen Level
+
+---
+
+## 14. Übergabe für den nächsten Chat
+
+### 14.1 Repo
+
+| Punkt | Stand |
+|---|---|
+| Repo | https://github.com/ChufuXP/Schleimpilz |
+| Arbeitszweig | `ccr-ef08d994-y230yg` (alle Ergebnisse dieses Chats liegen dort, noch nicht im Hauptzweig) |
+| Aktuelles Konzept | `Schleimpilz-Konzept_v2_Entscheidungen.md` (dieses Dokument) |
+| Alte Spezifikation | `Schleimpilz-Spiel_Konzept.md` (Version 9); gilt nur, soweit dieses Dokument nichts anderes festlegt |
+| Godot-Projekt | `godot/` – Grundgerüst: `project.godot` (Hochformat 720 × 1280, Compatibility, Maus als Touch), `scenes/main.tscn`, `scripts/main.gd`, Ordner `scripts/sim/`, `scripts/ui/`, `levels/`, `assets/`; Anleitung in `godot/README.md`. **Ungetestet**, weil Godot in der Claude-Umgebung nicht installiert werden konnte (Download von GitHub durch die Netzwerkfreigabe gesperrt). |
+| Prototyp | `prototype/` – `schleimpilz.html`, Kurzanleitung, JS-Werkzeuge (laufen weiterhin aus `prototype/tools/`) |
+
+### 14.2 Stand der Reihenfolge (R5)
+
+| Schritt | Stand |
+|---|---|
+| 1. Konzept | **erledigt** (C1–C7, Rahmen, Gestaltung); offen nur Mutationen im Einzelnen (F181) und Geländegrafik ohne Hexfelder |
+| 2. Godot einrichten | **offen beim Auftraggeber:** Godot herunterladen (Standard, nicht .NET), GitHub Desktop installieren, Repo klonen (Zweig `ccr-ef08d994-y230yg`), `godot/project.godot` importieren, mit F5 starten. Erwartet: Hochformat-Fenster mit „Schleimpilz – Grundgerüst“ |
+| 3. Repo umbauen | **erledigt** |
+| 4. Simulation | **nächster Schritt:** Plan als Markdown zur Freigabe (F184), noch ohne Code |
+| 5. Darstellung/Bedienung | offen |
+| 6. Android-Export | offen (braucht später Java JDK und Android SDK beim Auftraggeber) |
+
+### 14.3 Inhalt des Simulationsplans (F184)
+
+- Aufbau: Simulation in `scripts/sim/` ohne Grafik, headless testbar
+- Datenstrukturen: Hexraster (10 Felder pro Prototyp-Feld), je Feld N, E, B, Helligkeit, Feuchte; Spurkarte für die Partikel
+- Reihenfolge im Tick (Verdauung, Transport, Umwandlung, Verbrauch, Recycling, Partikel und Spur, Wachstum, Werkzeuge, Türen und Schalter, Prüfungen)
+- Modifikator-System als gemeinsamer Baustein
+- Determinismus: fester Seed, Partikel auf dem Prozessor
+- Leistungsmessung früh (≈ 25 000 Felder, Partikelzahl)
+- erste Test-Level von Hand (F174)
+- Test-Spieler (headless) für spätere Balance
+
+### 14.4 Arbeitsweise mit dem Auftraggeber
+
+- Vorgehen erst abstimmen, Umsetzung erst nach Freigabe. Dateien erst nach Freigabe erstellen; Markdown bevorzugt.
+- Keine Annahmen treffen; offene Punkte als Fragen stellen.
+- **Immer nur eine Frage auf einmal**, mit nummerierten Optionen und einem **Vorschlag** mit Begründung.
+- Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
+- Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
+- Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
+- Fragenummern fortsetzen ab **F185**.
+

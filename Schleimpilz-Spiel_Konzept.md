@@ -2,6 +2,8 @@
 
 Stand: 2026-12-04 · Version 9 · Übergabedokument für die Weiterarbeit in einem neuen Chat
 
+> **Hinweis (2026-12-11):** Für den Neubau in Godot gilt `Schleimpilz-Konzept_v2_Entscheidungen.md`. Dieses Dokument beschreibt den Prototyp und gilt nur noch, soweit Konzept v2 nichts anderes festlegt. Teil B (PWA) ist überholt. Der Prototyp liegt jetzt in `prototype/`. Die in Teil E genannten Karten-PNGs sind nicht im Repo.
+
 **Aufbau dieses Dokuments**
 
 - **Teil A** – Ist-Stand: was im Prototyp (`schleimpilz.html`, Version 8) umgesetzt ist
