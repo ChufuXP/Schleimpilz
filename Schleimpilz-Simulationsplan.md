@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (4. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (5. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -24,6 +24,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
 | F195 | **Rechengenauigkeit:** Mengen in **Zehntausendsteln** (1 B = 10 000), weiterhin nur Ganzzahlen (F188). |
 | F197 | **Zeitumrechnung:** Alle Tick-Angaben aus Version 9 und Konzept v2 gelten als Prototyp-Ticks (≈ 5 je Sekunde): Mengen je Tick werden halbiert, Dauern verdoppelt. |
+| F198 | **Hauptteil** (F138) ist der zusammenhängende Teil mit der **meisten Biomasse**. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -180,7 +181,7 @@ Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen 
 | 7 | **Wachstum** | Kandidaten sind begehbare Felder neben dem Pilz. Ausgeschlossen: Wände, geschlossene Türen, trockene Felder ohne Lockwolke (F156). Es wachsen die Kandidaten mit der stärksten Spur, höchstens so viele, wie die Ausbreitungsrate erlaubt (F158). Ein neues Feld bekommt 1 B von einem Nachbar-Pilzfeld, das genug B hat **[V]**. Fehlt B, steht die Front still. Abgetrennte Teile wachsen zurück zum Hauptteil (F138). |
 | 8 | **Werkzeuge** | Wolken altern und verfallen (F119b). Verbindungswege der Anker werden erneuert, wenn sich das Netz verändert hat (F120b). Der Expansionsdrang läuft durch seine Übergangszeit (F130b). Fundstücke, die der Pilz berührt, wirken (F169). |
 | 9 | **Türen und Schalter** | Schalter lösen aus, wenn der Pilz ihr Feld berührt und wieder verlassen hat (F124c). Eine Tür ist offen, solange der Pilz A und B verbindet (F172). Schließt sie, wird sie zur Wand, und die Biomasse in der Tür geht an die Nachbarfelder (B4, F173). |
-| 10 | **Prüfungen** | Zusammenhängende Teile bestimmen, wenn sich das Netz verändert hat; der größte ist der Hauptteil (F138). Stirbt er, ist das Level verloren (F134). Hunger-Zähler (B2, B3), Freigabe von „Fruchten“ (F164), Fortschritt der Sporenbildung (F112, F148), Nebel „gesehen“, Prüfsumme. |
+| 10 | **Prüfungen** | Zusammenhängende Teile bestimmen, wenn sich das Netz verändert hat; der mit der meisten Biomasse ist der Hauptteil (F138, F198). Stirbt er, ist das Level verloren (F134). Hunger-Zähler (B2, B3), Freigabe von „Fruchten“ (F164), Fortschritt der Sporenbildung (F112, F148), Nebel „gesehen“, Prüfsumme. |
 
 **Regeln für Abbau und Zusammenhalt [V]:** Ob ein Abbau das Netz zerteilt, wird **örtlich** geprüft. Bilden die Pilz-Nachbarn eines Feldes rundherum einen einzigen zusammenhängenden Bogen, zerteilt sein Abbau nichts. Das ist schnell und sicher; es verbietet manchmal einen Abbau, der eigentlich erlaubt wäre.
 
@@ -488,7 +489,7 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 |---|---|---|
 | O1 | ~~Genauigkeit~~ | entschieden: F195 |
 | O2 | ~~Zeitumrechnung~~ | entschieden: F197 |
-| O3 | **Hauptteil:** Ist „der größte Teil“ (F138) der mit der meisten Biomasse oder mit den meisten Feldern? | meiste Biomasse |
+| O3 | ~~Hauptteil~~ | entschieden: F198 |
 | O4 | **Abschreckwolke:** Schwächt sie nur die Spur (F179), oder baut der Pilz darin auch aktiv ab? | auch aktiver Abbau (außer Anker), sonst wirkt sie zu träge |
 | O5 | **Sporenbildung:** Was passiert, wenn die Biomasse im Licht während der Sporenbildung unter die Mindestmenge fällt (F112)? | Fortschritt pausiert, bis die Menge wieder erreicht ist |
 | O6 | **Feld ohne Energie:** Wird es geordnet abgebaut (wie Version 9), oder stirbt es mit Verlust? | geordneter Abbau, solange das Netz nicht zerteilt wird; sonst Verlust wie Version 9 |
