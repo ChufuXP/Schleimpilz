@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (9. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (10. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -29,6 +29,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F200 | **Sporenbildung:** Fällt die Biomasse im Licht unter die Mindestmenge, **pausiert** der Fortschritt, bis sie wieder erreicht ist. |
 | F201 | **Feld ohne Energie:** wird geordnet abgebaut (Recycling). Würde der Abbau das Netz zerteilen, **stirbt** das Feld, und seine Biomasse geht verloren (wie Version 9). |
 | F202 | **Verdauung ohne Verlust:** 1 N → 1 E. Einziger Verlust in der Kette bleibt das Recycling (F146). |
+| F203 | **Sporenbildung mit fester Dauer:** Nach „Fruchten“ läuft eine feste Zeit ab (Startwert 10 s = 100 Ticks, Balance-Wert). Die Sporenzahl richtet sich nach der Biomasse im Licht **am Ende**. Der Spieler kann währenddessen noch Biomasse nachschieben. **Ersetzt F148** (Dauer abhängig von der Biomasse). |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -185,7 +186,7 @@ Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen 
 | 7 | **Wachstum** | Kandidaten sind begehbare Felder neben dem Pilz. Ausgeschlossen: Wände, geschlossene Türen, trockene Felder ohne Lockwolke (F156). Es wachsen die Kandidaten mit der stärksten Spur, höchstens so viele, wie die Ausbreitungsrate erlaubt (F158). Ein neues Feld bekommt 1 B von einem Nachbar-Pilzfeld, das genug B hat **[V]**. Fehlt B, steht die Front still. Abgetrennte Teile wachsen zurück zum Hauptteil (F138). |
 | 8 | **Werkzeuge** | Wolken altern und verfallen (F119b). Verbindungswege der Anker werden erneuert, wenn sich das Netz verändert hat (F120b). Der Expansionsdrang läuft durch seine Übergangszeit (F130b). Fundstücke, die der Pilz berührt, wirken (F169). |
 | 9 | **Türen und Schalter** | Schalter lösen aus, wenn der Pilz ihr Feld berührt und wieder verlassen hat (F124c). Eine Tür ist offen, solange der Pilz A und B verbindet (F172). Schließt sie, wird sie zur Wand, und die Biomasse in der Tür geht an die Nachbarfelder (B4, F173). |
-| 10 | **Prüfungen** | Zusammenhängende Teile bestimmen, wenn sich das Netz verändert hat; der mit der meisten Biomasse ist der Hauptteil (F138, F198). Stirbt er, ist das Level verloren (F134). Hunger-Zähler (B2, B3), Freigabe von „Fruchten“ (F164), Fortschritt der Sporenbildung (F112, F148), Nebel „gesehen“, Prüfsumme. |
+| 10 | **Prüfungen** | Zusammenhängende Teile bestimmen, wenn sich das Netz verändert hat; der mit der meisten Biomasse ist der Hauptteil (F138, F198). Stirbt er, ist das Level verloren (F134). Hunger-Zähler (B2, B3), Freigabe von „Fruchten“ (F164), Fortschritt der Sporenbildung (F112, F200, F203), Nebel „gesehen“, Prüfsumme. |
 
 **Regeln für Abbau und Zusammenhalt [V]:** Ob ein Abbau das Netz zerteilt, wird **örtlich** geprüft. Bilden die Pilz-Nachbarn eines Feldes rundherum einen einzigen zusammenhängenden Bogen, zerteilt sein Abbau nichts. Das ist schnell und sicher; es verbietet manchmal einen Abbau, der eigentlich erlaubt wäre.
 
@@ -265,8 +266,8 @@ Ein gemeinsamer Baustein für **alle Raten und Werkzeugwerte** (Konzept v2, Absc
 | Bakterium | 120 N, bewegt sich alle 10 Ticks um 1 Feld | [V] |
 | Happen (Fundstück) | 200 N | [v9] 50 E × 4 |
 | Mindestbiomasse im Licht | 2 000 B, je Level einstellbar | [v9] Eigenbedarf der Basis 500 B × 4 |
-| Sporen | 1 Spore je 40 B im Licht | [V] |
-| Dauer der Sporenbildung | 1 Tick je 4 B im Licht | [V] |
+| Sporen | 1 Spore je 40 B im Licht am Ende der Sporenbildung (F203) | [V] |
+| Dauer der Sporenbildung | 100 Ticks (10 s), fest | F203 |
 | Mindestzahl Sporen | 50 | [V] |
 | Sternschwellen | 1 Stern = Mindestzahl; 2 Sterne = × 1,5; 3 Sterne = × 2 | [V], je Level einstellbar |
 
@@ -501,4 +502,4 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 | O8 | ~~Verdauung~~ | entschieden: F202 |
 | O9 | **C++ (GDExtension)**, falls GDScript zu langsam ist | erst nach der Messung in S7 entscheiden |
 | O10 | **Code-Sprache:** Bezeichner Englisch, Kommentare Deutsch? | ja |
-| O11 | **Sporenzahl:** Zählt die Biomasse im Licht beim Tippen auf „Fruchten“ oder am Ende der Sporenbildung (F141, F148)? | beim Tippen auf „Fruchten“; sie legt auch die Dauer fest |
+| O11 | ~~Sporenzahl~~ | entschieden: F203 |
