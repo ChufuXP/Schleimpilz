@@ -17,10 +17,12 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F3 | Sprache: **GDScript** |
 | F4 | Zielplattform: **Android** |
 | R2/R3 | Entwicklungsrechner: Windows. Ein Android-Handy zum Testen ist vorhanden. |
-| F5, R4 | **Hybrid:** Gelände (Boden, Wände, Helligkeit, Feuchte) im **TileMapLayer**; darüber eine **eigene Ebene** für Pilz und Partikel; darüber der Nebel |
+| F5, R4 | **Hybrid:** Gelände (Boden, Wände, Helligkeit, Feuchte) als Daten im **TileMapLayer**; darüber eine **eigene Ebene** für Pilz und Partikel; darüber der Nebel. Weil die Hexfelder unsichtbar sein sollen (F182), dient der TileMapLayer voraussichtlich nur als Datenträger bzw. Editor; das Gelände bekommt eine eigene, weiche Grafik (bei der Grafik zu klären). |
 | F6 | Grafikstil siehe Abschnitt 11 |
 | F7 | Die JS-Werkzeuge bleiben als Archiv. Ein neuer Test-Spieler entsteht in GDScript (headless), sobald die neuen Regeln feststehen. |
 | F8 | Der Prototyp kommt nach `prototype/` (noch nicht umgesetzt). |
+| F182 | **Raster:** Hexfelder, **10 Felder pro Prototyp-Feld** (Fläche × 10, je Richtung ca. 3,2×; Karte der Prototyp-Größe ≈ 25 000 Felder). Die Hexfelder sind **nur Rechengrundlage** und in der Grafik **unsichtbar**. Die Leistung auf dem Handy wird früh gemessen. |
+| — | **Maßangaben** in diesem Dokument (Reichweiten, Gangbreiten, Ausbreitung pro Tick usw.) gelten in **Prototyp-Feldgrößen** und werden intern umgerechnet. |
 | F9 | **Nur Hochformat**, mit einer Hand spielbar, Werkzeuge in Daumenreichweite |
 | B1 | Das PWA-Ziel (F94.1) **entfällt**; gebaut wird mit Godot für Android. |
 | R5 | Reihenfolge: 1. Konzept · 2. Godot einrichten · 3. Repo umbauen · 4. Simulation · 5. Darstellung/Bedienung · 6. Android-Export |
@@ -316,7 +318,8 @@ Jedes begehbare Feld hat **zwei Werte** mit je drei Stufen:
 
 ### 13.1 Noch nicht besprochen
 
-- **Mutationen im Einzelnen** (F176)
+- **Mutationen im Einzelnen** (F176) – erst, wenn Test-Level spielbar sind (F181)
+- Darstellung des Geländes ohne sichtbare Hexfelder (Folge von F182)
 
 ### 13.2 Balance-Werte (per Test zu ermitteln)
 
