@@ -52,26 +52,32 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Tickrate | `TICKS_PER_SECOND` | 10 (F187) | im Code |
 | Umrechnung je Tick | `per_tick()` | Menge je Prototyp-Tick → je Tick (F197) | im Code |
 | Umrechnung Dauer | `ticks()` | Prototyp-Ticks → Ticks (F197) | im Code |
-| Durchfluss | `flow` | geglättete Nahrungsmenge durch ein Feld | geplant |
-| Bedarf | `demand` | wohin Nahrung fließen soll (F136) | geplant |
-| Reserve | `reserve` | Energie, unter der ein Feld Bedarf meldet | geplant |
-| Zieldicke | `target_biomass` | | geplant |
-| Ader | `vein` | Felder mit Durchfluss | geplant |
+| Durchfluss | `flow` | geglättete Nahrungsmenge durch ein Feld | im Code |
+| Bedarf | `energy_need()` | fehlende Reserve + fehlende Dicke; bestimmt, wohin Nahrung fließt (F136) | im Code |
+| Reserve | `reserve_of()` | Energie, unter der ein Feld Bedarf meldet | im Code |
+| Zieldicke | `target_of()` | 1 B + Durchfluss × 2 | im Code |
+| Ader | `vein` | Felder mit Durchfluss | im Code |
 | Startwerte | `sim_config.gd` | alle Basiswerte | im Code |
 
 ## Pilz und Wachstum
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Pilzfeld | `slime cell` (Feld mit `biomass > 0`) | | geplant |
+| Pilzfeld | `is_slime()` (Feld mit `biomass > 0`) | | im Code |
 | Teil (zusammenhängend) | `part`, `part_id` | | geplant |
 | Hauptteil | `main_part` | Teil mit der meisten Biomasse (F198) | geplant |
 | Wachstum | `growth` | | geplant |
 | Front | `front` | Felder, an denen der Pilz wächst | geplant |
 | Wandern | `migration` | hinten abbauen, vorne aufbauen (F158) | geplant |
 | Wiederanschluss | `reconnect` | abgetrennte Teile wachsen zurück | geplant |
-| Abbau | `retract` | Feld wird zurückgebaut (Recycling) | geplant |
-| Absterben | `die` | Feld stirbt, Biomasse geht verloren (F201) | geplant |
+| Abbau | `FLAG_RETRACT`, `recycling()` | Feld wird zurückgebaut (Recycling) | im Code |
+| Feld aufgeben | `remove_slime()` | | im Code |
+| ungenutzt | `idle` | Ticks ohne Durchfluss | im Code |
+| darf weg, ohne zu trennen | `is_locally_removable()` | örtliche Prüfung (Plan Abschnitt 4) | im Code |
+| Ressourcenkette | `step_resources.gd` | Schritte 1–5 | im Code |
+| Pilzfelder (Liste) | `slime_cells` | aktive Felder, sortiert (F210) | im Code |
+| Mengenbilanz | `stats`, `totals`, `total_mass()` | | im Code |
+| Absterben | `stats["died"]` | Feld stirbt, Biomasse geht verloren (F201) | im Code |
 
 ## Partikel und Spur
 
@@ -135,8 +141,8 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Simulation | `simulation.gd` | | geplant |
-| Tick | `tick` | | geplant |
+| Simulation | `simulation.gd` | | im Code |
+| Tick | `tick` | | im Code |
 | Zufallsgenerator | `rng.gd` | Xorshift32, nur Ganzzahlen | im Code |
 | Seed | `seed` | | im Code |
 | Prüfsumme | `checksum` | | im Code |

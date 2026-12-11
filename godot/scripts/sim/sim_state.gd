@@ -1,7 +1,7 @@
 extends RefCounted
 ## Zustand der Simulation (`sim state`), Simulationsplan Abschnitt 3.
 ## Alle Felddaten liegen in Arrays mit der Feldnummer als Index.
-## Dieser Stand enthält die Daten, die Schritt S2 braucht.
+## Dieser Stand enthält die Daten bis Schritt S4.
 
 const HexGrid := preload("res://scripts/sim/hex_grid.gd")
 
@@ -36,6 +36,18 @@ var food: PackedInt64Array
 var energy: PackedInt64Array
 var biomass: PackedInt64Array
 
+## Geglätteter Durchfluss an Nahrung je Tick (`flow`), in UNIT.
+var flow: PackedInt64Array
+## Ticks ohne nennenswerten Durchfluss (`idle`).
+var idle: PackedInt32Array
+## Bitfeld je Feld (`flags`), siehe FLAG_*.
+var flags: PackedByteArray
+
+const FLAG_RETRACT := 1     # zum Abbau vorgemerkt
+const FLAG_ANCHOR := 2      # Anker (S8)
+const FLAG_ANCHOR_LINK := 4 # Verbindung zu einem Anker (S8)
+const FLAG_SEEN := 8        # vom Pilz gesehen (Nebel)
+
 var start_cell: int = -1
 var tick: int = 0
 var seed_value: int = 0
@@ -56,6 +68,16 @@ func _init(fine_width: int, fine_height: int) -> void:
 	energy.resize(n)
 	biomass = PackedInt64Array()
 	biomass.resize(n)
+	flow = PackedInt64Array()
+	flow.resize(n)
+	idle = PackedInt32Array()
+	idle.resize(n)
+	flags = PackedByteArray()
+	flags.resize(n)
+
+
+func is_slime(i: int) -> bool:
+	return biomass[i] > 0
 
 
 func is_wall(i: int) -> bool:
@@ -89,4 +111,7 @@ func checksum() -> String:
 	ctx.update(food.to_byte_array())
 	ctx.update(energy.to_byte_array())
 	ctx.update(biomass.to_byte_array())
+	ctx.update(flow.to_byte_array())
+	ctx.update(idle.to_byte_array())
+	ctx.update(flags)
 	return ctx.finish().hex_encode()

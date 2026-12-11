@@ -1,0 +1,119 @@
+extends "res://tests/test_case.gd"
+## Tests für die Ressourcenkette (S4): fester Pilz ohne Wachstum.
+
+const LevelLoader := preload("res://scripts/sim/level_loader.gd")
+const Simulation := preload("res://scripts/sim/simulation.gd")
+const SimConfig := preload("res://scripts/sim/sim_config.gd")
+const SimState := preload("res://scripts/sim/sim_state.gd")
+const StepResources := preload("res://scripts/sim/step_resources.gd")
+
+const U := SimConfig.UNIT
+
+
+## T1 mit einem Pilzstrang in Zeile 20 vom Start (Spalte 8) bis in das
+## mittlere Nahrungsvorkommen (Spalte 52).
+func _line_sim() -> Simulation:
+	var loader := LevelLoader.new()
+	loader.load_file("res://levels/t1_freiflaeche.txt")
+	var sim := Simulation.new(loader.build_state())
+	var g := sim.state.grid
+	for col in range(9, 53):
+		var i := g.index(col, 20)
+		if sim.state.biomass[i] == 0:
+			sim.add_slime(i, U, U)   # mit 1 E Startenergie
+	sim.tick()   # Liste der Pilzfelder abgleichen
+	return sim
+
+
+func _run(sim: Simulation, ticks: int) -> void:
+	for _t in ticks:
+		sim.tick()
+
+
+func test_mass_balance() -> void:
+	var sim := _line_sim()
+	var before := sim.total_mass()
+	for key in sim.totals:
+		sim.totals[key] = 0
+	_run(sim, 400)
+	var t := sim.totals
+	var lost: int = t["upkeep"] + t["dry"] + t["recycling_loss"] + t["removed"] + t["died"]
+	check_eq(before - sim.total_mass(), lost, "Was verschwindet, ist genau Verbrauch und Verluste")
+	check(t["digested"] > 0, "es wurde verdaut")
+
+
+func test_food_reaches_far_end() -> void:
+	var sim := _line_sim()
+	var g := sim.state.grid
+	var food_before := SimState.total(sim.state.food)
+	_run(sim, 400)
+	check(SimState.total(sim.state.food) < food_before, "Nahrung wurde verbraucht")
+	for col in range(9, 53):
+		var i := g.index(col, 20)
+		check(sim.state.biomass[i] > 0, "Feld in Spalte %d lebt" % col)
+		check(sim.state.energy[i] > 0, "Feld in Spalte %d hat Energie" % col)
+		check(sim.state.flags[i] & SimState.FLAG_RETRACT == 0, "Feld in Spalte %d hungert nicht" % col)
+	var far := g.index(12, 20)
+	check(sim.state.food[far] > 0 or sim.state.flow[far] > 0, "Nahrung kommt am fernen Ende an")
+
+
+func test_vein_thickens_near_food() -> void:
+	var sim := _line_sim()
+	var g := sim.state.grid
+	_run(sim, 600)
+	var near := g.index(46, 20)
+	check(sim.state.flow[near] > 0, "Durchfluss nahe der Nahrung")
+	check(sim.state.biomass[near] > U, "Ader nahe der Nahrung ist dicker als 1 B (%d)" % sim.state.biomass[near])
+
+
+func test_starving_group_shrinks() -> void:
+	var loader := LevelLoader.new()
+	loader.load_file("res://levels/t1_freiflaeche.txt")
+	var state := loader.build_state()
+	state.biomass.fill(0)
+	state.energy.fill(0)
+	var sim := Simulation.new(state)
+	var g := state.grid
+	for col in range(20, 26):
+		sim.add_slime(g.index(col, 30), 2 * U)
+	sim.tick()
+	var b0 := SimState.total(state.biomass)
+	for key in sim.totals:
+		sim.totals[key] = 0
+	var m0 := sim.total_mass()
+	_run(sim, 2000)
+	check(SimState.total(state.biomass) < b0, "ohne Nahrung baut der Pilz ab")
+	var t := sim.totals
+	var lost: int = t["upkeep"] + t["dry"] + t["recycling_loss"] + t["removed"] + t["died"]
+	check_eq(m0 - sim.total_mass(), lost, "Mengenbilanz beim Hungern")
+
+
+func test_local_removability() -> void:
+	var loader := LevelLoader.new()
+	loader.load_file("res://levels/t1_freiflaeche.txt")
+	var state := loader.build_state()
+	state.biomass.fill(0)
+	var sim := Simulation.new(state)
+	var g := state.grid
+	var a := g.index(20, 30)
+	var b := g.index(21, 30)
+	var c := g.index(22, 30)
+	for i in [a, b, c]:
+		sim.add_slime(i, U)
+	check(sim.is_locally_removable(a), "Ende eines Strangs darf weg")
+	check(not sim.is_locally_removable(b), "Mitte eines Strangs darf nicht weg")
+	# Ring um b schließen: dann darf b weg (Loch statt Trennung)
+	for d in 6:
+		var nb := g.neighbor(b, d)
+		if state.biomass[nb] == 0:
+			sim.add_slime(nb, U)
+	check(sim.is_locally_removable(b), "Feld mitten in einer Fläche darf weg")
+
+
+func test_same_run_same_checksum() -> void:
+	var a := _line_sim()
+	var b := _line_sim()
+	for _t in 200:
+		a.tick()
+		b.tick()
+	check_eq(a.state.checksum(), b.state.checksum(), "gleicher Lauf, gleiche Prüfsumme")

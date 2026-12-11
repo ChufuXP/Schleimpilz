@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (15. Fassung) · **freigegeben (F206)** · noch ohne Code
+Stand: 2026-12-11 (16. Fassung) · **freigegeben (F206)** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -183,7 +183,7 @@ Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen 
 |---|---|---|
 | 0 | **Befehle** [V] | Befehle für diesen Tick übernehmen: Wolke setzen/löschen, Anker setzen/löschen, Expansionsdrang, Fruchtung vorbereiten, Fruchten. Ungültige Befehle werden mit Grund abgelehnt. |
 | 0b | **Nahrung** [V] | Bakterien bewegen sich (eigener Zufallsstrom). Ein Bakterium, das ringsum von Pilz umgeben ist, wird gefressen: seine Nahrung geht in sein Feld, das Feld wird Pilz (F151). Leere Vorkommen verlieren ihren Geruch. |
-| 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E (F202). Unabhängig von der Dicke (F111). |
+| 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E (F202). Unabhängig von der Dicke (F111). **[V] Nur so viel, wie das Feld an Energie braucht** (fehlende Reserve + fehlende Dicke); der Rest bleibt Nahrung und fließt weiter (F212, offen). |
 | 2 | **Transport** | Nur Nahrung fließt (F110). Jedes Feld hat einen **Bedarf** (Wachstumsfront, Energie unter Reserve, Dicke unter Zieldicke; F136). Über jede Kante zwischen zwei Pilzfeldern fließt N vom Feld mit mehr Überschuss zum Feld mit mehr Bedarf, höchstens `Transportrate × Biomasse des dünneren Feldes` **[v9]**. Der Durchfluss je Feld wird gemessen und geglättet. |
 | 3 | **Umwandlung** | Felder unter ihrer **Zieldicke** (1 B + Durchfluss, **[v9]**) und Felder an der Front, die ein neues Feld anlegen wollen, wandeln E in B um, bis zur Umwandlungsrate, 1 E → 1 B **[v9]**. |
 | 4 | **Verbrauch** | Grundverbrauch je B (F180a), Aufschlag im Hellen (F114a), Biomasseverlust im Trockenen (F156). Hat ein Feld keine Energie mehr, wird es zum Abbau vorgemerkt; würde der Abbau das Netz zerteilen, stirbt es mit Verlust der Biomasse (F201). |

@@ -1,0 +1,135 @@
+extends RefCounted
+## Hauptklasse der Simulation (`simulation`), Simulationsplan Abschnitt 4.
+##
+## Ein Aufruf von `tick()` rechnet einen Tick in fester Reihenfolge.
+## Bearbeitet werden nur aktive Felder (F210): die Liste der Pilzfelder
+## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
+##
+## Stand S4: Schritte 1–5 (Ressourcenkette). Die übrigen Schritte folgen.
+
+const SimConfig := preload("res://scripts/sim/sim_config.gd")
+const SimState := preload("res://scripts/sim/sim_state.gd")
+const Modifiers := preload("res://scripts/sim/modifiers.gd")
+const StepResources := preload("res://scripts/sim/step_resources.gd")
+
+var state: SimState
+var mods: Modifiers
+
+## Pilzfelder, aufsteigend sortiert.
+var slime_cells := PackedInt32Array()
+var _slime_dirty := false
+## Seit dem letzten Abgleich neu entstandene Pilzfelder.
+var _new_cells := PackedInt32Array()
+
+## Zähler für die Mengenbilanz (Plan, S4): alles, was die Kette verlässt, in UNIT.
+var stats := {
+	"digested": 0,          # N → E in diesem Tick
+	"upkeep": 0,            # verbrauchte E (Grundverbrauch)
+	"bright": 0,            # verbrauchte E im Hellen
+	"dry": 0,               # verlorene B im Trockenen
+	"recycling_loss": 0,    # Verlust beim Recycling (20 %)
+	"removed": 0,           # N und E, die mit einem aufgegebenen Feld verschwinden
+	"died": 0,              # Biomasse abgestorbener Felder (F201)
+}
+## Summen über alle Ticks.
+var totals := stats.duplicate()
+
+
+func _init(start_state: SimState) -> void:
+	state = start_state
+	mods = SimConfig.create_modifiers()
+	for i in state.grid.cell_count:
+		if state.biomass[i] > 0:
+			slime_cells.append(i)
+
+
+## Rechnet einen Tick (Plan Abschnitt 4).
+func tick() -> void:
+	for key in stats:
+		stats[key] = 0
+	StepResources.digestion(self)       # 1
+	StepResources.transport(self)       # 2
+	StepResources.conversion(self)      # 3
+	StepResources.upkeep(self)          # 4
+	StepResources.recycling(self)       # 5
+	_refresh_slime_cells()
+	state.tick += 1
+	for key in stats:
+		totals[key] += stats[key]
+
+
+## Macht ein Feld zum Pilzfeld (für Wachstum und Tests).
+func add_slime(i: int, biomass: int, energy: int = 0) -> void:
+	if state.biomass[i] == 0:
+		_slime_dirty = true
+		_new_cells.append(i)
+	state.biomass[i] += biomass
+	state.energy[i] += energy
+
+
+## Gibt ein Pilzfeld auf. Biomasse muss vorher abgebaut sein oder wird als
+## abgestorben gezählt. Restliche Nahrung geht an das Nachbar-Pilzfeld mit der
+## kleinsten Nummer [V]; Energie bleibt im Feld (F110) und geht verloren.
+func remove_slime(i: int) -> void:
+	var grid := state.grid
+	var target := -1
+	for d in 6:
+		var nb := grid.neighbors[i * 6 + d]
+		if nb >= 0 and state.biomass[nb] > 0 and (target < 0 or nb < target):
+			target = nb
+	if target >= 0:
+		state.food[target] += state.food[i]
+	else:
+		stats["removed"] += state.food[i]
+	stats["removed"] += state.energy[i]
+	stats["died"] += state.biomass[i]
+	state.food[i] = 0
+	state.energy[i] = 0
+	state.biomass[i] = 0
+	state.flow[i] = 0
+	state.idle[i] = 0
+	state.flags[i] = 0
+	_slime_dirty = true
+
+
+## Summe aller Mengen N + E + B (für die Mengenbilanz).
+func total_mass() -> int:
+	return SimState.total(state.food) + SimState.total(state.energy) + SimState.total(state.biomass)
+
+
+## Darf Feld `i` abgebaut werden, ohne das Netz zu zerteilen? (Plan Abschnitt 4)
+## Örtliche Prüfung: Die Pilz-Nachbarn bilden rundherum höchstens einen Bogen.
+func is_locally_removable(i: int) -> bool:
+	var neighbors := state.grid.neighbors
+	var biomass := state.biomass
+	var arcs := 0
+	var base := i * 6
+	var prev_nb := neighbors[base + 5]
+	var prev := prev_nb >= 0 and biomass[prev_nb] > 0
+	for d in 6:
+		var nb := neighbors[base + d]
+		var here := nb >= 0 and biomass[nb] > 0
+		if here and not prev:
+			arcs += 1
+		prev = here
+	return arcs <= 1
+
+
+func _refresh_slime_cells() -> void:
+	if not _slime_dirty:
+		return
+	var biomass := state.biomass
+	var kept := PackedInt32Array()
+	var known := {}
+	for i in slime_cells:
+		if biomass[i] > 0:
+			kept.append(i)
+			known[i] = true
+	for i in _new_cells:
+		if biomass[i] > 0 and not known.has(i):
+			kept.append(i)
+			known[i] = true
+	kept.sort()
+	slime_cells = kept
+	_new_cells.clear()
+	_slime_dirty = false
