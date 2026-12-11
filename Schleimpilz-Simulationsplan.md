@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (12. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (13. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -32,6 +32,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F203 | **Sporenbildung mit fester Dauer:** Nach „Fruchten“ läuft eine feste Zeit ab (Startwert 10 s = 100 Ticks, Balance-Wert). Die Sporenzahl richtet sich nach der Biomasse im Licht **am Ende**. Der Spieler kann währenddessen noch Biomasse nachschieben. **Ersetzt F148** (Dauer abhängig von der Biomasse). |
 | F204 | Die feste Zeit der Sporenbildung (F203) **pausiert**, solange die Biomasse im Licht unter der Mindestmenge liegt (bestätigt F200). |
 | F205 | **Code-Sprache:** Bezeichner (Variablen, Funktionen, Dateien) englisch, Kommentare und Ausgaben deutsch. |
+| F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -101,7 +102,7 @@ Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szene
 
 **Aufruf (Beispiel Windows):** `Godot_v4.7-stable_win64_console.exe --headless --path godot -s res://tests/run_tests.gd`. Die genaue Anleitung kommt mit dem Code, Schritt für Schritt.
 
-**Code-Sprache (F205):** Bezeichner englisch, Kommentare und Ausgaben deutsch.
+**Code-Sprache (F205):** Bezeichner englisch, Kommentare und Ausgaben deutsch. Die Zuordnung steht in `godot/GLOSSAR.md` (F207).
 
 **Hinweis:** Godot ließ sich in dieser Claude-Umgebung jetzt herunterladen (Version 4.7 geprüft, Stand heute). Claude kann die Tests dann selbst ohne Fenster laufen lassen. Ob Godot hier tatsächlich läuft, ist **noch nicht geprüft**.
 
