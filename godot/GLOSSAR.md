@@ -138,3 +138,6 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Level-Lader | `LevelLoader`, `level_loader.gd` | | geplant |
 | Zustandsbild | `snapshot`, `snapshot.gd` | Prüfbild als PNG | geplant |
 | Leistungsmessung | `bench.gd` | | geplant |
+| Testfall | `test_case.gd` | Grundlage jeder Testdatei: `check`, `check_eq` | im Code |
+| Testlauf | `run_tests.gd` | startet alle Dateien `test_*.gd` | im Code |
+| Fehler (im Test) | `failures` | Meldungen eines fehlgeschlagenen Tests | im Code |

@@ -9,6 +9,7 @@ Grundgerüst für den Neubau. Das Konzept steht in `../Schleimpilz-Konzept_v2_En
 | `scenes/` | Szenen (`main.tscn` ist die Startszene) |
 | `scripts/sim/` | Simulation: reine Regeln ohne Grafik, auch ohne Fenster testbar |
 | `scripts/ui/` | Darstellung und Bedienung |
+| `tests/` | Tests ohne Fenster (Simulationsplan, Abschnitt 2.2) |
 | `levels/` | Level-Daten |
 | `assets/` | Grafiken, Schriften, Klänge |
 
@@ -27,3 +28,18 @@ Grundgerüst für den Neubau. Das Konzept steht in `../Schleimpilz-Konzept_v2_En
 5. Projekt öffnen und mit **F5** starten. Es sollte ein Hochformat-Fenster mit dem Text „Schleimpilz – Grundgerüst“ erscheinen.
 
 Meldet Godot beim Öffnen eine Warnung oder einen Fehler: Text oder Screenshot an Claude geben.
+
+## Tests ohne Fenster starten (Windows)
+
+Voraussetzung: Godot ist eingerichtet und das Projekt wurde einmal im Editor geöffnet (Schritte oben).
+
+1. Im Godot-Download liegt neben `Godot_v4.7-stable_win64.exe` auch **`Godot_v4.7-stable_win64_console.exe`**. Diese Datei wird gebraucht, weil sie die Ausgabe im Fenster der Eingabeaufforderung zeigt.
+2. Im Explorer den geklonten Repo-Ordner öffnen (der Ordner, in dem `godot` liegt).
+3. In die Adresszeile des Explorers `cmd` tippen und Enter drücken. Es öffnet sich die Eingabeaufforderung in diesem Ordner.
+4. Folgende Zeile eingeben; den Pfad zur Godot-Datei an deinen Speicherort anpassen:
+
+   ```
+   "C:\Godot\Godot_v4.7-stable_win64_console.exe" --headless --path godot -s res://tests/run_tests.gd
+   ```
+
+5. Erwartet: eine Liste mit `ok` je Test und am Ende `… Tests, bestanden`. Steht dort `FEHLER` oder `fehlgeschlagen`: den Text an Claude geben.
