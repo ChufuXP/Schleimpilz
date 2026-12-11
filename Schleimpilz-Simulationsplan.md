@@ -51,6 +51,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F223 | **„Fruchten“ aktiv** nur, wenn der Pilz hungert oder vorbereitet ist **und** genug Biomasse im Licht liegt. |
 | F224 | **Biomasse im Licht** (Freigabe „Fruchten“, Halten, Sporenzahl) zählt **nur im Hauptteil**. |
 | F225 | **Bakterium bewegt sich zufällig**, nur auf freie Felder (nie auf Pilz oder Wand), alle 10 Ticks 1 Feld. Fliehen vor dem Pilz ist eine mögliche spätere Steigerung. |
+| F226 | **Eingekreist** ist ein Bakterium, wenn es **nirgends mehr hinziehen kann**: Jedes Nachbarfeld ist Pilz oder Wand (auch geschlossene Tür). Dann wird es gefressen (F151). |
 
 ---
 
@@ -609,7 +610,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F226**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F227**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
