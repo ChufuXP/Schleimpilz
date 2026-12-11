@@ -309,7 +309,7 @@ func _place_food(state: SimState) -> void:
 			state.food[cells[k]] += share + (1 if k < rest else 0)
 
 
-## Startfeld und Ring bekommen Startbiomasse und Start-Energie zu gleichen Teilen
+## Startfeld und Ring bekommen Startbiomasse und Startnahrung zu gleichen Teilen
 ## (F186, Plan 5.4). Der Rest der Teilung geht an das Startfeld.
 func _place_start(state: SimState) -> void:
 	var grid := state.grid
@@ -322,7 +322,7 @@ func _place_start(state: SimState) -> void:
 		if nb >= 0 and not state.is_wall(nb):
 			cells.append(nb)
 	_spread(state.biomass, cells, start_biomass * SimConfig.UNIT)
-	_spread(state.energy, cells, SimConfig.START_ENERGY * SimConfig.UNIT)
+	_spread(state.food, cells, SimConfig.START_FOOD * SimConfig.UNIT)
 
 
 @warning_ignore("integer_division")

@@ -59,8 +59,8 @@ func test_config_start_values() -> void:
 	var m := SimConfig.create_modifiers()
 	var u := SimConfig.UNIT
 	check_eq(m.get_rate("digestion").global_value, 25_000, "Verdauung 2,5 N")
-	check_eq(m.get_rate("conversion").global_value, 500, "Umwandlung 0,05 B")
-	check_eq(m.get_rate("conversion").value(6), 750, "Umwandlung im Dunkeln +50 %")
+	check_eq(m.get_rate("conversion").global_value, 5_000, "Umwandlung 0,5 B [V]")
+	check_eq(m.get_rate("conversion").value(6), 7_500, "Umwandlung im Dunkeln +50 %")
 	check_eq(m.get_rate("spread").global_value, 2 * u, "Ausbreitung 2 Felder")
 	check_eq(m.get_rate("spread").value(2), 3 * u, "Ausbreitung im Nassen +50 %")
 	check_eq(m.get_rate("spread_free").global_value, u, "ohne Wolke halb so schnell")

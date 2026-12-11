@@ -36,15 +36,32 @@ static func reserve_of(sim, i: int) -> int:
 
 ## Zieldicke eines Feldes: 1 B + Durchfluss × Faktor (Plan Schritt 3, v9).
 static func target_of(state: SimState, i: int) -> int:
-	return SimConfig.MIN_BIOMASS + state.flow[i] * TARGET_FACTOR
+	var target := SimConfig.MIN_BIOMASS + state.flow[i] * TARGET_FACTOR
+	if state.flags[i] & SimState.FLAG_FRONT:
+		target += SimConfig.NEW_CELL_COST   # Front: Biomasse für das nächste Feld (F136)
+	return target
 
 
 ## Energiebedarf eines Feldes: fehlende Reserve plus fehlende Dicke (1 E → 1 B).
 static func energy_need(sim, i: int) -> int:
 	var state: SimState = sim.state
-	var need := maxi(0, reserve_of(sim, i) - state.energy[i])
-	need += maxi(0, target_of(state, i) - state.biomass[i])
-	return need
+	var wanted := reserve_of(sim, i) + maxi(0, target_of(state, i) - state.biomass[i])
+	return maxi(0, wanted - state.energy[i])
+
+
+## Bedarf für den Transport [V]: Fehlende Reserve zählt RESERVE_WEIGHT-fach,
+## fehlende Dicke einfach. So kommt Nahrung zuerst zu hungernden Feldern und
+## wird nicht schon unterwegs vollständig zum Verdicken verbraucht.
+const RESERVE_WEIGHT := 8
+
+static func transport_need(sim, i: int) -> int:
+	var state: SimState = sim.state
+	var e := state.energy[i]
+	var reserve := reserve_of(sim, i)
+	var thickness := maxi(0, target_of(state, i) - state.biomass[i])
+	var reserve_missing := maxi(0, reserve - e)
+	var spare := maxi(0, e - reserve)
+	return reserve_missing * RESERVE_WEIGHT + maxi(0, thickness - spare)
 
 
 # --- 1 Verdauung -----------------------------------------------------------------
@@ -76,9 +93,17 @@ static func digestion(sim) -> void:
 # --- 2 Transport -------------------------------------------------------------------
 
 ## Nur Nahrung fließt (F110). Druck je Feld = Nahrung − Bedarf (F136).
-## Über jede Kante fließt die Hälfte des Druckunterschieds, höchstens
-## Transportrate × Biomasse des dünneren Feldes (v9) und höchstens ein Sechstel
-## der Nahrung des abgebenden Feldes [V] (damit nie mehr abgeht, als da ist).
+## Über jede Kante fließt ein Achtel des Druckunterschieds [V] (stabil auch bei
+## sechs Nachbarn, kein Hin- und Herschwappen), höchstens Transportrate ×
+## Biomasse des dünneren Feldes (v9). Will ein Feld insgesamt mehr abgeben, als
+## es Nahrung hat, werden alle seine Abgaben anteilig gekürzt [V].
+const EDGE_SHARE := 8
+
+static var _edge_from := PackedInt32Array()
+static var _edge_to := PackedInt32Array()
+static var _edge_amount := PackedInt64Array()
+static var _out := PackedInt64Array()
+
 static func transport(sim) -> void:
 	var state: SimState = sim.state
 	var n := state.grid.cell_count
@@ -86,71 +111,102 @@ static func transport(sim) -> void:
 		_delta.resize(n)
 		_moved.resize(n)
 		_pressure.resize(n)
+		_out.resize(n)
 		_delta.fill(0)
 		_moved.fill(0)
+		_out.fill(0)
 	var food := state.food
 	var biomass := state.biomass
 	var flow := state.flow
 	var idle := state.idle
+	var flags := state.flags
 	var tclass := state.terrain_class
 	var neighbors := state.grid.neighbors
 	var rate: PackedInt64Array = sim.mods.get_rate("transport").by_class
 	var cells: PackedInt32Array = sim.slime_cells
 	for i in cells:
-		_pressure[i] = food[i] - energy_need(sim, i)
+		_pressure[i] = food[i] - transport_need(sim, i)
+	# Durchgang 1: gewünschte Mengen je Kante (immer vom höheren zum niedrigeren Druck)
+	_edge_from.resize(0)
+	_edge_to.resize(0)
+	_edge_amount.resize(0)
 	for i in cells:
 		var base := i * 6
 		for d in 6:
 			var nb := neighbors[base + d]
 			if nb <= i or biomass[nb] <= 0:
 				continue
+			var src := i
+			var dst := nb
 			var diff := _pressure[i] - _pressure[nb]
-			if diff == 0:
-				continue
-			var amount := diff >> 1 if diff > 0 else -((-diff) >> 1)
+			if diff < 0:
+				src = nb
+				dst = i
+				diff = -diff
+			var amount := diff / EDGE_SHARE
 			var cap := mini(rate[tclass[i]], rate[tclass[nb]]) * mini(biomass[i], biomass[nb]) / UNIT
-			if amount > 0:
-				amount = mini(amount, mini(cap, food[i] / 6))
-			else:
-				amount = -mini(-amount, mini(cap, food[nb] / 6))
-			if amount == 0:
+			amount = mini(amount, mini(cap, food[src]))
+			if amount <= 0:
 				continue
-			_delta[i] -= amount
-			_delta[nb] += amount
-			var moved := absi(amount)
-			_moved[i] += moved
-			_moved[nb] += moved
+			_edge_from.append(src)
+			_edge_to.append(dst)
+			_edge_amount.append(amount)
+			_out[src] += amount
+	# Durchgang 2: anteilig kürzen, wo mehr abgehen soll, als da ist
+	for k in _edge_amount.size():
+		var src := _edge_from[k]
+		var amount := _edge_amount[k]
+		if _out[src] > food[src]:
+			amount = amount * food[src] / _out[src]
+		if amount <= 0:
+			continue
+		var dst := _edge_to[k]
+		_delta[src] -= amount
+		_delta[dst] += amount
+		_moved[src] += amount
+		_moved[dst] += amount
 	for i in cells:
 		food[i] += _delta[i]
 		# Durchfluss: was durch das Feld geht, zählt halb hinein und halb hinaus.
 		var raw := _moved[i] >> 1
 		flow[i] += (raw - flow[i]) * FLOW_SMOOTHING / 100
-		if flow[i] < IDLE_FLOW and food[i] == 0:
+		# [V] Frontfelder gelten nie als ungenutzt: Abgebaut wird hinten,
+		# das Material fließt nach vorne (Wandern, F158).
+		if flow[i] < IDLE_FLOW and food[i] < IDLE_FLOW and not (flags[i] & SimState.FLAG_FRONT):
 			idle[i] += 1
 		else:
 			idle[i] = 0
 		_delta[i] = 0
 		_moved[i] = 0
+		_out[i] = 0
 
 
 # --- 3 Umwandlung ------------------------------------------------------------------
 
-## E → B, 1 : 1, für Felder unter ihrer Zieldicke. Verwendet wird nur Energie
-## über der Reserve [V], damit ein Feld sich nicht selbst aushungert.
+## E → B, 1 : 1, bis zur Umwandlungsrate. Verwendet wird nur Energie über der
+## Reserve [V], damit ein Feld sich nicht selbst aushungert.
 static func conversion(sim) -> void:
 	var state: SimState = sim.state
 	var energy := state.energy
 	var biomass := state.biomass
 	var rate: PackedInt64Array = sim.mods.get_rate("conversion").by_class
+	var upkeep_rate: PackedInt64Array = sim.mods.get_rate("upkeep").by_class
+	var reserve_ticks := SimConfig.ticks(SimConfig.RESERVE_TICKS)
 	var tclass := state.terrain_class
 	for i in sim.slime_cells:
-		var missing := target_of(state, i) - biomass[i]
-		if missing <= 0:
-			continue
+		# [V] Auch über der Zieldicke wird überschüssige Energie zu Biomasse:
+		# Energie fließt nicht (F110), Biomasse lässt sich später recyceln (F150).
+		var missing := maxi(target_of(state, i) - biomass[i], rate[tclass[i]])
 		var spare := energy[i] - reserve_of(sim, i)
 		if spare <= 0:
 			continue
-		var c := mini(rate[tclass[i]], mini(spare, missing))
+		# Mehr Biomasse braucht mehr Reserve: so viel umwandeln, dass die Reserve
+		# auch für die neue Dicke reicht.
+		var reserve_per_b: int = upkeep_rate[tclass[i]] * reserve_ticks
+		var affordable := spare * UNIT / (UNIT + reserve_per_b)
+		var c := mini(rate[tclass[i]], mini(affordable, missing))
+		if c <= 0:
+			continue
 		energy[i] -= c
 		biomass[i] += c
 
@@ -194,6 +250,9 @@ static func upkeep(sim) -> void:
 
 # --- 5 Recycling -------------------------------------------------------------------
 
+## Ausdünnen erst, wenn die Dicke so weit über dem Ziel liegt [V].
+const THIN_MARGIN := UNIT / 2
+
 ## Abbau vorgemerkter Felder: B → N mit 20 % Verlust (F146, F150).
 ## Vorgemerkt: Felder ohne Energie (F201) und Felder ohne Durchfluss seit
 ## IDLE_TICKS (v9). Nie: Anker und ihre Verbindung (F120).
@@ -216,6 +275,19 @@ static func recycling(sim) -> void:
 			continue
 		var starving: bool = flags[i] & SimState.FLAG_RETRACT != 0
 		if not starving and idle[i] < idle_limit:
+			# [V] Ausdünnen: Liegt die Dicke deutlich über dem Ziel (Ader wird
+			# nicht mehr gebraucht), wird der Überschuss recycelt und fließt
+			# dorthin, wo Nahrung gebraucht wird (z. B. zur Front).
+			if flags[i] & SimState.FLAG_FRONT:
+				continue
+			var excess := biomass[i] - target_of(state, i) - THIN_MARGIN
+			if excess <= 0:
+				continue
+			var t := mini(rate[tclass[i]], excess)
+			var t_gained := t * SimConfig.RECYCLING_YIELD_PERCENT / 100
+			biomass[i] -= t
+			food[i] += t_gained
+			lost += t - t_gained
 			continue
 		if not sim.is_locally_removable(i):
 			if starving:

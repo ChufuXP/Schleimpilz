@@ -66,8 +66,12 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Pilzfeld | `is_slime()` (Feld mit `biomass > 0`) | | im Code |
 | Teil (zusammenhängend) | `part`, `part_id` | | geplant |
 | Hauptteil | `main_part` | Teil mit der meisten Biomasse (F198) | geplant |
-| Wachstum | `growth` | | geplant |
-| Front | `front` | Felder, an denen der Pilz wächst | geplant |
+| Wachstum | `growth`, `step_growth.gd` | Tick-Schritt 7 | im Code |
+| Front | `FLAG_FRONT` | Pilzfelder hinter den 3 besten Kandidaten; bekommen Nachschub | im Code |
+| Vorkommen | `FoodSource` | zusammenhängende Felder mit Nahrung | im Code |
+| Wachstumsguthaben | `growth_budget` | füllt sich mit der Ausbreitungsrate; je 1 B darf ein Feld wachsen | im Code |
+| Startvorrat | `START_FOOD` | Nahrung beim Start | im Code |
+| Ausdünnen | `THIN_MARGIN` | Abbau von Biomasse über der Zieldicke | im Code |
 | Wandern | `migration` | hinten abbauen, vorne aufbauen (F158) | geplant |
 | Wiederanschluss | `reconnect` | abgetrennte Teile wachsen zurück | geplant |
 | Abbau | `FLAG_RETRACT`, `recycling()` | Feld wird zurückgebaut (Recycling) | im Code |
@@ -96,7 +100,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
 | Nahrungsvorkommen | `food_source` | | geplant |
-| Geruch | `scent` | | geplant |
+| Geruch | `scent`, `step_food.gd` | eigene Ebene, wird zur Spur addiert | im Code |
 | Bakterium | `bacterium` | bewegliche Nahrung; im Level-Format `bacteria` | geplant |
 | Fundstück | `pickup` | im Level-Format `item` | geplant |
 | Happen | `snack` | Fundstück mit Nahrung | geplant |
@@ -137,6 +141,7 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Sterne | `stars` | | geplant |
 | Phase | `phase` | normal, Hunger, vorbereitet, Sporenbildung, gewonnen, verloren | geplant |
 
+
 ## Ablauf und Tests
 
 | Begriff | Name im Code | Bedeutung | Stand |
@@ -146,8 +151,8 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Zufallsgenerator | `rng.gd` | Xorshift32, nur Ganzzahlen | im Code |
 | Seed | `seed` | | im Code |
 | Prüfsumme | `checksum` | | im Code |
-| Befehl | `command` | | geplant |
-| Befehlsliste | `command list`, `replay.gd` | | geplant |
+| Befehl | `command`, `commands.gd` | wird in Schritt 0 ausgeführt oder mit Grund abgelehnt | im Code |
+| Befehlsliste | `command list`, `replay.gd` | Textdatei, wird ohne Grafik abgespielt | im Code |
 | Level-Lader | `level_loader.gd` | liest Level-Dateien, baut den Startzustand | im Code |
 | Zustand | `sim_state.gd` | alle Felddaten | im Code |
 | Startfeld | `start_cell` | | im Code |

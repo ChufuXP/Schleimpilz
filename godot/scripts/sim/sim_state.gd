@@ -1,7 +1,7 @@
 extends RefCounted
 ## Zustand der Simulation (`sim state`), Simulationsplan Abschnitt 3.
 ## Alle Felddaten liegen in Arrays mit der Feldnummer als Index.
-## Dieser Stand enthält die Daten bis Schritt S4.
+## Dieser Stand enthält die Daten bis Schritt S5.
 
 const HexGrid := preload("res://scripts/sim/hex_grid.gd")
 
@@ -47,6 +47,12 @@ const FLAG_RETRACT := 1     # zum Abbau vorgemerkt
 const FLAG_ANCHOR := 2      # Anker (S8)
 const FLAG_ANCHOR_LINK := 4 # Verbindung zu einem Anker (S8)
 const FLAG_SEEN := 8        # vom Pilz gesehen (Nebel)
+const FLAG_FRONT := 16      # Pilzfeld an der Wachstumsfront
+
+## Geruch der Nahrungsvorkommen (`scent`), Plan 6.3.
+var scent: PackedInt64Array
+## Spur der Partikel (`trail`), Plan 6.3 (ab S6).
+var trail: PackedInt64Array
 
 var start_cell: int = -1
 var tick: int = 0
@@ -74,6 +80,10 @@ func _init(fine_width: int, fine_height: int) -> void:
 	idle.resize(n)
 	flags = PackedByteArray()
 	flags.resize(n)
+	scent = PackedInt64Array()
+	scent.resize(n)
+	trail = PackedInt64Array()
+	trail.resize(n)
 
 
 func is_slime(i: int) -> bool:
@@ -114,4 +124,6 @@ func checksum() -> String:
 	ctx.update(flow.to_byte_array())
 	ctx.update(idle.to_byte_array())
 	ctx.update(flags)
+	ctx.update(scent.to_byte_array())
+	ctx.update(trail.to_byte_array())
 	return ctx.finish().hex_encode()

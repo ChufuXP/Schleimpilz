@@ -5,15 +5,31 @@ extends RefCounted
 ## Bearbeitet werden nur aktive Felder (F210): die Liste der Pilzfelder
 ## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
 ##
-## Stand S4: Schritte 1–5 (Ressourcenkette). Die übrigen Schritte folgen.
+## Stand S5: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Wachstum (7).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
 const Modifiers := preload("res://scripts/sim/modifiers.gd")
 const StepResources := preload("res://scripts/sim/step_resources.gd")
+const StepFood := preload("res://scripts/sim/step_food.gd")
+const StepGrowth := preload("res://scripts/sim/step_growth.gd")
+const Rng := preload("res://scripts/sim/rng.gd")
+const Commands := preload("res://scripts/sim/commands.gd")
+
+## Zufallsströme (Plan 7)
+const STREAM_PARTICLES := 1
+const STREAM_BACTERIA := 2
+const STREAM_GROWTH := 3
 
 var state: SimState
 var mods: Modifiers
+var rng_growth: Rng
+var food_sources: Array = []
+## Wachstumsguthaben in UNIT (je volle Einheit ein neues Feld).
+var growth_budget := 0
+var cells_grown := 0
+## Befehle (Plan 10.1) und Ereignisse (Plan 10.3).
+var commands: Commands
 
 ## Pilzfelder, aufsteigend sortiert.
 var slime_cells := PackedInt32Array()
@@ -38,20 +54,29 @@ var totals := stats.duplicate()
 func _init(start_state: SimState) -> void:
 	state = start_state
 	mods = SimConfig.create_modifiers()
+	rng_growth = Rng.new(state.seed_value, STREAM_GROWTH)
+	commands = Commands.new()
 	for i in state.grid.cell_count:
 		if state.biomass[i] > 0:
 			slime_cells.append(i)
+	food_sources = StepFood.build_sources(state)
+	StepFood.update_scent(self, true)
 
 
 ## Rechnet einen Tick (Plan Abschnitt 4).
 func tick() -> void:
 	for key in stats:
 		stats[key] = 0
+	_refresh_slime_cells()              # Felder, die außerhalb des Ticks dazukamen
+	commands.apply_due(self)            # 0
+	StepFood.update_scent(self)         # 0b
 	StepResources.digestion(self)       # 1
 	StepResources.transport(self)       # 2
 	StepResources.conversion(self)      # 3
 	StepResources.upkeep(self)          # 4
 	StepResources.recycling(self)       # 5
+	_refresh_slime_cells()
+	StepGrowth.growth(self)             # 7
 	_refresh_slime_cells()
 	state.tick += 1
 	for key in stats:
@@ -90,6 +115,11 @@ func remove_slime(i: int) -> void:
 	state.idle[i] = 0
 	state.flags[i] = 0
 	_slime_dirty = true
+
+
+## Liegt Feld `i` in einer Lockwolke? (S8; bis dahin nie)
+func is_lured(_i: int) -> bool:
+	return false
 
 
 ## Summe aller Mengen N + E + B (für die Mengenbilanz).

@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (16. Fassung) · **freigegeben (F206)** · noch ohne Code
+Stand: 2026-12-11 (18. Fassung) · **freigegeben (F206)** · Umsetzung läuft (S1–S5 fertig)
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -36,6 +36,8 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F206 | Der Plan ist **freigegeben**. Die Umsetzung (S1) beginnt erst nach einer eigenen Freigabe. |
 | F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
 | F210 | Nach der Vorab-Messung (8.2a): **F190 bleibt** (Messung vorerst nur am PC). Von Anfang an eingebaut werden: nur aktive Felder bearbeiten, Simulation in einem **eigenen Thread**, Tickrate als Stellschraube (F187). Über weitere Schritte (u. a. C++, O9) wird bei S7 entschieden. |
+| F211 | Umsetzung bis S7 selbstständig; fachliche Lücken werden einzeln gefragt, technische Details mit [V] gekennzeichnet. |
+| F212 | **Verdauung nach Bedarf:** Ein Feld verdaut nur so viel, wie es an Energie braucht (fehlende Reserve + Energie zum Verdicken), höchstens die Verdauungsrate. Der Rest bleibt Nahrung und fließt weiter. Ergänzt F109. |
 
 ---
 
@@ -183,7 +185,7 @@ Ein Tick läuft immer in derselben Reihenfolge. Die Schritte 1–10 entsprechen 
 |---|---|---|
 | 0 | **Befehle** [V] | Befehle für diesen Tick übernehmen: Wolke setzen/löschen, Anker setzen/löschen, Expansionsdrang, Fruchtung vorbereiten, Fruchten. Ungültige Befehle werden mit Grund abgelehnt. |
 | 0b | **Nahrung** [V] | Bakterien bewegen sich (eigener Zufallsstrom). Ein Bakterium, das ringsum von Pilz umgeben ist, wird gefressen: seine Nahrung geht in sein Feld, das Feld wird Pilz (F151). Leere Vorkommen verlieren ihren Geruch. |
-| 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E (F202). Unabhängig von der Dicke (F111). **[V] Nur so viel, wie das Feld an Energie braucht** (fehlende Reserve + fehlende Dicke); der Rest bleibt Nahrung und fließt weiter (F212, offen). |
+| 1 | **Verdauung** | Jedes Pilzfeld mit N wandelt bis zur Verdauungsrate N in E um, 1 N → 1 E (F202). Unabhängig von der Dicke (F111). **Nur so viel, wie das Feld an Energie braucht** (fehlende Reserve + fehlende Dicke); der Rest bleibt Nahrung und fließt weiter (F212). |
 | 2 | **Transport** | Nur Nahrung fließt (F110). Jedes Feld hat einen **Bedarf** (Wachstumsfront, Energie unter Reserve, Dicke unter Zieldicke; F136). Über jede Kante zwischen zwei Pilzfeldern fließt N vom Feld mit mehr Überschuss zum Feld mit mehr Bedarf, höchstens `Transportrate × Biomasse des dünneren Feldes` **[v9]**. Der Durchfluss je Feld wird gemessen und geglättet. |
 | 3 | **Umwandlung** | Felder unter ihrer **Zieldicke** (1 B + Durchfluss, **[v9]**) und Felder an der Front, die ein neues Feld anlegen wollen, wandeln E in B um, bis zur Umwandlungsrate, 1 E → 1 B **[v9]**. |
 | 4 | **Verbrauch** | Grundverbrauch je B (F180a), Aufschlag im Hellen (F114a), Biomasseverlust im Trockenen (F156). Hat ein Feld keine Energie mehr, wird es zum Abbau vorgemerkt; würde der Abbau das Netz zerteilen, stirbt es mit Verlust der Biomasse (F201). |
@@ -507,6 +509,25 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 | S13 | Gelände-Wirkungen vollständig, T3 | alle Test-Level laufen; Prüfsumme Windows = Linux |
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
+
+### 11.1 Festlegungen während der Umsetzung (S4–S5) [V]
+
+Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
+
+| Nr. | Festlegung | Grund |
+|---|---|---|
+| U1 | Startvorrat ist **Nahrung** (`START_FOOD` = 360 N), nicht Energie | Energie fließt nicht (F110); Nahrung verteilt sich von selbst |
+| U2 | Umwandlung: Energie über der Reserve wird immer zu Biomasse, auch über der Zieldicke | sonst bleibt Energie in inneren Feldern liegen; Biomasse lässt sich recyceln (F150) |
+| U3 | Umwandlungsrate 1 B je Feld und Prototyp-Tick (statt 0,1 B) | mit 0,1 B wuchs die Front zu langsam nach |
+| U4 | Die Pilzfelder hinter den **3 besten Kandidaten** sind die Front: Zieldicke + 1 B, gelten nie als ungenutzt | Nachschub fließt gezielt zu den Spitzen statt an den ganzen Rand (F136) |
+| U5 | Transport: fehlende Reserve zählt 8-fach im Bedarf | Nahrung kommt zuerst zu hungernden Feldern |
+| U6 | Transport: je Kante 1/8 des Druckunterschieds; gibt ein Feld mehr ab, als es hat, werden alle Abgaben anteilig gekürzt | vorher schwappte Nahrung hin und her, und dünne Durchgangsfelder bremsten den Nachschub |
+| U7 | **Ausdünnen:** liegt ein Feld mehr als 0,5 B über seiner Zieldicke, baut es den Überschuss mit Recyclingrate ab (20 % Verlust) | sonst bleibt Biomasse in dicken Innenfeldern stecken, und die Front steht still |
+| U8 | Ein neues Feld bekommt vom Elternfeld Nahrung für seine Reserve mit | sonst hungert es im nächsten Tick |
+| U9 | Ein Vorkommen gilt als leer, wenn keines seiner Felder mehr Nahrung hat; dann verliert es den Geruch | |
+| U10 | Geruch ist eine eigene Ebene und wird bei der Wahl der Kandidaten zur Spur addiert; Reichweite = Größe des Vorkommens in groben Feldern × 2 feine Felder | |
+
+**Stand S5:** Ein Pilz in Geruchsreichweite wächst zuverlässig ins Vorkommen (Test `test_grows_into_food`). In T1 ab dem Startfeld findet der Pilz die Nahrung **nicht**: Die Nahrung liegt außerhalb der Geruchsreichweite, und ohne Lockwolke (S8) wächst er dann ziellos und schrumpft. Das ist eine offene Spielfrage (Kapitel 12).
 
 ---
 

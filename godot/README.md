@@ -52,3 +52,13 @@ Gleicher Aufruf wie bei den Tests, nur ein anderes Skript:
 |---|---|
 | Leistungsmessung | `-s res://tests/bench.gd` |
 | Zustandsbild eines Levels als PNG | `-s res://tests/snapshot.gd -- res://levels/t8_prototyp_level1.txt C:/Temp/t8.png` |
+| Befehlsliste abspielen (Ergebnis: `verlauf.csv`, `ergebnis.txt`, `ende.png`) | `-s res://tests/replay.gd -- BEFEHLSLISTE AUSGABEORDNER` |
+
+Eine Befehlsliste ist eine Textdatei, z. B.:
+
+```
+level = res://levels/t1_freiflaeche.txt
+seed = 1
+ticks = 1200
+# Tick Befehl Werte …
+```

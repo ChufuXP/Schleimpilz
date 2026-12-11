@@ -1,0 +1,103 @@
+extends RefCounted
+## Nahrung (`food`): Vorkommen und Geruch (Simulationsplan Abschnitt 4, Schritt 0b;
+## Abschnitt 6.3). Bakterien folgen in S12.
+##
+## Ein Vorkommen (`food source`) besteht aus zusammenhängenden feinen Feldern,
+## auf denen beim Levelstart Nahrung liegt. Sein Geruch (`scent`) breitet sich
+## nur durch begehbare Felder aus (wie im Prototyp), Radius = Zahl der groben
+## Felder des Vorkommens × Rasterfeinheit (Plan 5.4). Er ist zur Quelle hin
+## stärker und verschwindet, wenn das Vorkommen leer ist.
+
+const SimConfig := preload("res://scripts/sim/sim_config.gd")
+const SimState := preload("res://scripts/sim/sim_state.gd")
+
+
+class FoodSource:
+	var cells := PackedInt32Array()
+	var coarse_count := 0
+	var scent_cells := PackedInt32Array()
+	var scent_strength := PackedInt32Array()
+	var active := true
+
+
+## Findet die Vorkommen und berechnet ihren Geruch (einmal beim Start).
+static func build_sources(state: SimState) -> Array:
+	var grid := state.grid
+	var seen := PackedByteArray()
+	seen.resize(grid.cell_count)
+	var sources: Array = []
+	for start in grid.cell_count:
+		if state.food[start] <= 0 or seen[start] or state.biomass[start] > 0:
+			continue
+		var src := FoodSource.new()
+		var queue := PackedInt32Array([start])
+		seen[start] = 1
+		var coarse := {}
+		var k := 0
+		while k < queue.size():
+			var i := queue[k]
+			k += 1
+			src.cells.append(i)
+			coarse[state.coarse_index[i]] = true
+			for d in 6:
+				var nb := grid.neighbors[i * 6 + d]
+				if nb >= 0 and not seen[nb] and state.food[nb] > 0 and state.biomass[nb] == 0:
+					seen[nb] = 1
+					queue.append(nb)
+		src.cells.sort()
+		src.coarse_count = coarse.size()
+		_compute_scent(state, src)
+		sources.append(src)
+	return sources
+
+
+## Breitensuche durch begehbare Felder bis zum Geruchsradius.
+static func _compute_scent(state: SimState, src: FoodSource) -> void:
+	var grid := state.grid
+	var radius := src.coarse_count * SimConfig.GRID_SCALE
+	var dist := {}
+	var queue := PackedInt32Array()
+	for i in src.cells:
+		dist[i] = 0
+		queue.append(i)
+	var k := 0
+	while k < queue.size():
+		var i := queue[k]
+		k += 1
+		var di: int = dist[i]
+		if di >= radius:
+			continue
+		for d in 6:
+			var nb := grid.neighbors[i * 6 + d]
+			if nb >= 0 and not dist.has(nb) and not state.is_wall(nb):
+				dist[nb] = di + 1
+				queue.append(nb)
+	var ordered := queue.duplicate()
+	ordered.sort()
+	for i in ordered:
+		src.scent_cells.append(i)
+		src.scent_strength.append((radius + 1 - int(dist[i])) * SimConfig.SCENT_PER_STEP)
+
+
+## Summe des Geruchs aller aktiven Vorkommen in `state.scent`.
+## Ein Vorkommen gilt als leer, wenn auf seinen Feldern keine Nahrung mehr liegt [V].
+static func update_scent(sim, force := false) -> void:
+	var state: SimState = sim.state
+	var changed := force
+	for src in sim.food_sources:
+		if not src.active:
+			continue
+		var left := 0
+		for i in src.cells:
+			left += state.food[i]
+		if left <= 0:
+			src.active = false
+			changed = true
+	if not changed:
+		return
+	state.scent.fill(0)
+	for src in sim.food_sources:
+		if not src.active:
+			continue
+		for k in src.scent_cells.size():
+			state.scent[src.scent_cells[k]] += src.scent_strength[k]

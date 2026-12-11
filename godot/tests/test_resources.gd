@@ -10,14 +10,17 @@ const StepResources := preload("res://scripts/sim/step_resources.gd")
 const U := SimConfig.UNIT
 
 
-## T1 mit einem Pilzstrang in Zeile 20 vom Start (Spalte 8) bis in das
-## mittlere Nahrungsvorkommen (Spalte 52).
+## T1 mit einem Pilzstrang in Zeile 20, der im mittleren Nahrungsvorkommen
+## (um Spalte 50) hängt und 16 Felder nach links reicht. Der Startpilz bleibt.
+const LINE_FROM := 34
+const LINE_TO := 52
+
 func _line_sim() -> Simulation:
 	var loader := LevelLoader.new()
 	loader.load_file("res://levels/t1_freiflaeche.txt")
 	var sim := Simulation.new(loader.build_state())
 	var g := sim.state.grid
-	for col in range(9, 53):
+	for col in range(LINE_FROM, LINE_TO + 1):
 		var i := g.index(col, 20)
 		if sim.state.biomass[i] == 0:
 			sim.add_slime(i, U, U)   # mit 1 E Startenergie
@@ -48,12 +51,12 @@ func test_food_reaches_far_end() -> void:
 	var food_before := SimState.total(sim.state.food)
 	_run(sim, 400)
 	check(SimState.total(sim.state.food) < food_before, "Nahrung wurde verbraucht")
-	for col in range(9, 53):
+	for col in range(LINE_FROM, LINE_TO + 1):
 		var i := g.index(col, 20)
 		check(sim.state.biomass[i] > 0, "Feld in Spalte %d lebt" % col)
 		check(sim.state.energy[i] > 0, "Feld in Spalte %d hat Energie" % col)
 		check(sim.state.flags[i] & SimState.FLAG_RETRACT == 0, "Feld in Spalte %d hungert nicht" % col)
-	var far := g.index(12, 20)
+	var far := g.index(LINE_FROM, 20)
 	check(sim.state.food[far] > 0 or sim.state.flow[far] > 0, "Nahrung kommt am fernen Ende an")
 
 

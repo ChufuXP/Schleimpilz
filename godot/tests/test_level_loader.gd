@@ -45,9 +45,9 @@ func test_mini_level() -> void:
 	var state := loader.build_state()
 	check_eq(state.grid.width, 10, "feine Breite")
 	check_eq(state.grid.height, 8, "feine Höhe")
-	check_eq(SimState.total(state.food), 480 * SimConfig.UNIT, "Nahrung vollständig verteilt")
+	check_eq(SimState.total(state.food), (480 + SimConfig.START_FOOD) * SimConfig.UNIT, "Nahrung und Startnahrung vollständig verteilt")
 	check_eq(SimState.total(state.biomass), 24 * SimConfig.UNIT, "Startbiomasse vollständig")
-	check_eq(SimState.total(state.energy), SimConfig.START_ENERGY * SimConfig.UNIT, "Start-Energie vollständig")
+	check_eq(SimState.total(state.energy), 0, "keine Start-Energie (Startnahrung statt Energie)")
 	check(not state.is_wall(state.start_cell), "Startfeld ist Boden")
 	var bright := 0
 	var dark := 0

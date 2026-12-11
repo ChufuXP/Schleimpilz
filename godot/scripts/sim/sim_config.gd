@@ -24,15 +24,17 @@ const GRID_SCALE := 2
 
 # --- Start (F186) -------------------------------------------------------------
 
-## Start-Energie des Plasmodiums in ganzen E (Version 9: 90 E × 4).
-const START_ENERGY := 360
+## Startnahrung des Plasmodiums in ganzen N (Version 9: Start-Energie 90 E × 4).
+## [V] Als Nahrung statt Energie, weil Energie nicht fließt (F110): So kann der
+## Vorrat zur Wachstumsfront wandern.
+const START_FOOD := 360
 ## Zahl der Startfelder: Startfeld und sein Ring.
 const START_CELLS := 7
 
 # --- Raten: Basiswerte je feinem Feld und Prototyp-Tick, in UNIT ---------------
 
 const DIGESTION := 5 * UNIT              # N → E je Feld (v9: 5 E je B bei 1 B)
-const CONVERSION := UNIT / 10            # E → B je Feld (v9: 0,1 B)
+const CONVERSION := UNIT                 # E → B je Feld [V] (v9: Adern 0,1 B; Wachstum dort unbegrenzt 1 E → 1 B)
 const SPREAD := 4 * UNIT                 # neue Felder je Tick, ganzer Pilz (v9: 1 grobes Feld = 4 feine)
 const RECYCLING := UNIT                  # B je Feld (v9: Rückzug 1 B)
 const TRANSPORT := UNIT                  # N je ganzem B des dünneren Feldes und Kante (v9: 1 E je B)
@@ -96,6 +98,10 @@ const CELLS_PER_PARTICLE := 10           # [V]
 const MAX_PARTICLES := 2_000             # [V]
 const SENSOR_DISTANCE := 2               # feine Felder [V]
 const FRINGE := 1                        # feine Felder [V]
+
+# --- Geruch (Plan 6.3) --------------------------------------------------------------
+
+const SCENT_PER_STEP := 100              # Spur-Einheiten je Feld näher an der Quelle [V]
 
 
 ## Menge je Prototyp-Tick → Menge je Tick bei der eingestellten Tickrate (F197).
