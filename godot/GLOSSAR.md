@@ -84,6 +84,8 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Feld aufgeben | `remove_slime()` | | im Code |
 | ungenutzt | `idle` | Ticks ohne Durchfluss | im Code |
 | darf weg, ohne zu trennen | `is_locally_removable()` | örtliche Prüfung (Plan Abschnitt 4) | im Code |
+| echte Brücke | `bridge_map`, `update_bridges()` | Feld, dessen Wegfall seinen Teil wirklich trennt (netzweit, Tarjan) | im Code |
+| darf weg (F228) | `may_remove()`, `may_remove_now()` | örtlich abbaubar oder keine echte Brücke; netzweit erlaubt höchstens 1 Feld je Tick, und nur vor jedem anderen Wegfall | im Code |
 | Ressourcenkette | `step_resources.gd` | Schritte 1–5 | im Code |
 | Pilzfelder (Liste) | `slime_cells` | aktive Felder, sortiert (F210) | im Code |
 | Mengenbilanz | `stats`, `totals`, `total_mass()` | | im Code |

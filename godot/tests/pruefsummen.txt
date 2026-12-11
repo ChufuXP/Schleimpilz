@@ -1,9 +1,9 @@
 # Referenz-Prüfsummen: Pfad Ticks Prüfsumme (erzeugt mit tests/checksums.gd)
-res://levels/t1_freiflaeche.txt 300 1e33c9e2066c54e9f9d38161a70acfc8ce7bda7c13119c2c95bee315afe9d66b
-res://levels/t3_gelaende.txt 300 8686aa91cb8d0859a807b93aec8cbf256ee46f8c0e5642ab8ee31ea0d9605f36
-res://levels/t8_prototyp_level1.txt 300 6a5a3c1eb2255e02254169bf08f7ebb4bd0fa570ecf11e60f5fb015be891c13d
-res://levels/t2_loesung.txt 1200 70aeb29dad4926fe948241f5dea4f7cbb0cf369c72df7ba63a4f9dee1548fd4d
-res://levels/t4_loesung.txt 700 1201016758938bad7f20d8542020d4d06260dd3e4bfcffe73d9db4de7fbce3f2
-res://levels/t5_loesung.txt 1200 b63067ce8484b2ec3a76e66132c0eefc88449a7f478761c7d1c49a2c9a2c792b
-res://levels/t6_loesung.txt 1600 6f79e71748503608c3e2df9f24997a5b5fd1799bb3518947db091a4a4aad481e
-res://levels/t7_loesung.txt 600 7fbf9761939c82b2abdd937100d0a9479aad62ff789e93004d12d8d15fb3df84
+res://levels/t1_freiflaeche.txt 300 785919657bb442f37fef2480aa2b337439b791b576b2b1c6d100f966967b7e25
+res://levels/t3_gelaende.txt 300 51d0768aaf4763445b17bb78fbbc4e026f5c4955c5a25cac692347bfc7a2c8b4
+res://levels/t8_prototyp_level1.txt 300 c45fad8d052c6330359827fcb1d74c5015135ce50e4a0f7b6e2e62e62d884506
+res://levels/t2_loesung.txt 1200 2e0a1b5e9bb5ef3b43ba0ef80c481a9d8fae1e135fefcedbe46ab9c414ca84d7
+res://levels/t4_loesung.txt 700 a438ab70811241476964b63269c40e84e3dd6972406e53f57bf840a03ea78851
+res://levels/t5_loesung.txt 1200 184b8a2ae693b82d3ddd67d3aa892347f3b4720642ad9ad600c60a5a020d60fe
+res://levels/t6_loesung.txt 1600 ae2a8b5ae5c09b0b6351b8958579ec271bb98ab39f6ed2b55ef79200013d006a
+res://levels/t7_loesung.txt 600 1d3ec029ad7c4816074a06d8e533b6f58eabc9cfff845f6cb4ff5d554373727f

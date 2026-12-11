@@ -317,6 +317,7 @@ static func update_idle(sim) -> void:
 			else:
 				flags[i] &= ~SimState.FLAG_MIGRATE
 		sim.migrate_cells = keep
+	sim.update_bridges()
 	var unused_limit := SimConfig.ticks(SimConfig.IDLE_TICKS)
 	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
 	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
@@ -328,6 +329,7 @@ static func update_idle(sim) -> void:
 			# Abschreckwolke (F199) oder Wandern (F158): sofort zum Abbau, auch mit Durchfluss
 			idle[i] += 1
 			idle_limit[i] = 1
+			_hold_if_needed(sim, i)
 			continue
 		if flags[i] & SimState.FLAG_DEPOSIT:
 			idle[i] = 0
@@ -357,6 +359,17 @@ static func update_idle(sim) -> void:
 			counts = true
 			idle_limit[i] = parallel_limit
 		idle[i] = idle[i] + 1 if counts else 0
+		_hold_if_needed(sim, i)
+
+
+## F228: Ein Feld, dessen Abbau seinen Teil wirklich trennen würde (echte
+## Brücke), gilt nicht als „im Abbau“. Es bleibt knapp unter der Grenze, wird
+## weiter versorgt und hält die Verbindung als dünne Ader.
+static func _hold_if_needed(sim, i: int) -> void:
+	var state: SimState = sim.state
+	var limit := state.idle_limit[i]
+	if state.idle[i] >= limit and not sim.may_remove(i):
+		state.idle[i] = limit - 1
 
 
 # --- 3 Umwandlung ------------------------------------------------------------------
@@ -475,9 +488,9 @@ static func recycling(sim) -> void:
 			food[i] += t_gained
 			lost += t - t_gained
 			continue
-		if not sim.is_locally_removable(i):
-			if starving:
-				to_remove.append(i)   # stirbt (F201)
+		if not sim.may_remove_now(i):
+			if starving and sim.bridge_map[i] != 0:
+				to_remove.append(i)   # echte Brücke ohne Energie: stirbt (F201)
 			continue
 		var r := mini(rate[tclass[i]], biomass[i])
 		var gained := r * SimConfig.RECYCLING_YIELD_PERCENT / 100
@@ -486,6 +499,7 @@ static func recycling(sim) -> void:
 		lost += r - gained
 		if biomass[i] == 0:
 			to_remove.append(i)
+			sim.removed_tick = state.tick
 	sim.stats["recycling_loss"] += lost
 	for i in to_remove:
 		sim.remove_slime(i)
