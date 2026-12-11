@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (2. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
+Stand: 2026-12-11 (3. Fassung) · **Entwurf zur Freigabe** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -22,6 +22,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F192 | **Test-Spieler:** In diesem Plan nur die Grundlage (Befehlslisten, Abspielen ohne Grafik, Auswertung). Der selbstständige Test-Spieler wird später geplant. |
 | F193 | **Startwerte:** Werte aus Version 9 werden übernommen und umgerechnet, Lücken bekommen einen gekennzeichneten Vorschlag; alles gesammelt in einer Tabelle (Abschnitt 5.4). |
 | F194 | Der Plan liegt direkt im Repo (Hauptordner, Arbeitszweig `ccr-ef08d994-y230yg`). |
+| F195 | **Rechengenauigkeit:** Mengen in **Zehntausendsteln** (1 B = 10 000), weiterhin nur Ganzzahlen (F188). |
 | F196 | **Rasterfeinheit: 4 feine Felder pro Prototyp-Feld** (2 je Richtung, ≈ 10 000 Felder). **Ersetzt F182** (10 Felder). Grund: Leistung, und der Faktor geht je Richtung glatt auf. |
 
 ---
@@ -111,10 +112,10 @@ Alles liegt in `godot/`. Die Simulation besteht aus **reinen Skripten ohne Szene
 
 ### 3.2 Mengen als Ganzzahlen (F188)
 
-- Alle Mengen (N, E, B, Spur) sind Ganzzahlen in **Tausendsteln**: 1 B = 1000.
+- Alle Mengen (N, E, B, Spur) sind Ganzzahlen in **Zehntausendsteln**: 1 B = 10 000 (F195).
 - Prozent-Boni sind ganze Prozent.
 - Gerundet wird immer **abwärts** (einheitlich, damit es überall gleich ist).
-- **Problem:** Der Grundverbrauch aus Version 9 ist sehr klein (umgerechnet 1,5 Tausendstel E je B und Tick). Bei Tausendsteln entsteht dadurch ein Rundungsfehler von bis zu einem Drittel. Lösungsvorschläge stehen in Abschnitt 12 (O1).
+- Grund für Zehntausendstel: Der Grundverbrauch ist sehr klein (umgerechnet 0,0015 E je B und Tick). Bei Tausendsteln wäre der Rundungsfehler bis zu einem Drittel gewesen; jetzt sind es 15 Einheiten je B ohne Fehler.
 
 ### 3.3 Felddaten (feste Werte aus dem Level)
 
@@ -484,7 +485,7 @@ Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einze
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
-| O1 | **Genauigkeit:** Tausendstel reichen für den Grundverbrauch nicht (Abschnitt 3.2). | Mengen in **Zehntausendsteln** (1 B = 10 000). Das bleibt ganzzahlig und reicht für alle Werte. |
+| O1 | ~~Genauigkeit~~ | entschieden: F195 |
 | O2 | **Zeitumrechnung:** Gelten Tick-Angaben im Konzept (z. B. 20 Ticks Übergang) als Prototyp-Ticks und werden verdoppelt? | ja, wie in 5.4 |
 | O3 | **Hauptteil:** Ist „der größte Teil“ (F138) der mit der meisten Biomasse oder mit den meisten Feldern? | meiste Biomasse |
 | O4 | **Abschreckwolke:** Schwächt sie nur die Spur (F179), oder baut der Pilz darin auch aktiv ab? | auch aktiver Abbau (außer Anker), sonst wirkt sie zu träge |
