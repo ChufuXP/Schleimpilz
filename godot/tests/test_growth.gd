@@ -115,7 +115,7 @@ func test_command_list_parsing() -> void:
 
 func test_commands_are_reported() -> void:
 	var sim := _t1()
-	sim.commands.add(2, "lock", PackedStringArray(["10,10"]))
+	sim.commands.add(2, "vorbereiten", PackedStringArray())
 	sim.commands.add(1, "tanzen", PackedStringArray())
 	for _t in 4:
 		sim.tick()
@@ -123,4 +123,4 @@ func test_commands_are_reported() -> void:
 	if sim.commands.events.size() == 2:
 		check_eq(sim.commands.events[0]["tick"], 1, "nach Tick sortiert")
 		check(sim.commands.events[0]["text"].contains("unbekannter Befehl"), "unbekannter Befehl gemeldet")
-		check(sim.commands.events[1]["text"].contains("noch nicht umgesetzt (S8)"), "Lockwolke folgt in S8")
+		check(sim.commands.events[1]["text"].contains("noch nicht umgesetzt (S11)"), "Fruchtung folgt in S11")

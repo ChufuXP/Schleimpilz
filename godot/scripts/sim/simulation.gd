@@ -5,8 +5,8 @@ extends RefCounted
 ## Bearbeitet werden nur aktive Felder (F210): die Liste der Pilzfelder
 ## `slime_cells`, aufsteigend nach Feldnummer (Determinismus, Plan 7).
 ##
-## Stand S6: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Partikel und
-## Spur (6), Wachstum (7).
+## Stand S8: Befehle (0), Nahrung (0b), Ressourcenkette (1–5), Partikel und
+## Spur (6), Wachstum (7), Werkzeuge (8).
 
 const SimConfig := preload("res://scripts/sim/sim_config.gd")
 const SimState := preload("res://scripts/sim/sim_state.gd")
@@ -15,6 +15,7 @@ const StepResources := preload("res://scripts/sim/step_resources.gd")
 const StepFood := preload("res://scripts/sim/step_food.gd")
 const StepGrowth := preload("res://scripts/sim/step_growth.gd")
 const StepParticles := preload("res://scripts/sim/step_particles.gd")
+const StepTools := preload("res://scripts/sim/step_tools.gd")
 const Rng := preload("res://scripts/sim/rng.gd")
 const Commands := preload("res://scripts/sim/commands.gd")
 
@@ -36,6 +37,14 @@ var growth_budget := 0
 var cells_grown := 0
 ## Befehle (Plan 10.1) und Ereignisse (Plan 10.3).
 var commands: Commands
+
+## Werkzeuge (S8): Felder in Wolken, Anker-Verbindung, Änderungszähler des Netzes.
+var lure_cells := PackedInt32Array()
+var repel_cells := PackedInt32Array()
+var link_cells := PackedInt32Array()
+var anchors_dirty := false
+var net_version := 0
+var links_version := -1
 
 ## Feste Partikelzahl für Messungen (−1 = nach Pilzgröße, Plan 6.2).
 var particle_count_override := -1
@@ -103,6 +112,8 @@ func tick() -> void:
 	_refresh_slime_cells()
 	_fade_residue()
 	if profiling: t = _lap("7b Liste, Schleimspur", t)
+	StepTools.step(self)                # 8
+	if profiling: t = _lap("8 Werkzeuge", t)
 	state.tick += 1
 	for key in stats:
 		totals[key] += stats[key]
@@ -157,9 +168,9 @@ func remove_slime(i: int) -> void:
 	_slime_dirty = true
 
 
-## Liegt Feld `i` in einer Lockwolke? (S8; bis dahin nie)
-func is_lured(_i: int) -> bool:
-	return false
+## Liegt Feld `i` in einer Lockwolke? (F117)
+func is_lured(i: int) -> bool:
+	return state.lure[i] > 0
 
 
 ## Summe aller Mengen N + E + B (für die Mengenbilanz).
@@ -220,3 +231,4 @@ func _refresh_slime_cells() -> void:
 	slime_cells = out
 	_new_cells.clear()
 	_slime_dirty = false
+	net_version += 1

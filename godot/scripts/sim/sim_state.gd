@@ -60,6 +60,26 @@ var trail: PackedInt64Array
 ## Feld nur mit Lockwolke wieder bewachsen wird. Nicht zu verwechseln mit der
 ## Partikelspur `trail`.
 var residue: PackedInt32Array
+## Werkzeuge (S8, Plan Schritt 8). Wolken: Mittelpunkt und Alter in Ticks.
+var lure_center := PackedInt32Array()
+var lure_age := PackedInt32Array()
+var repel_center := PackedInt32Array()
+var repel_age := PackedInt32Array()
+## Stärke der Lockwolken je Feld (`lure`), 0 = nicht gelockt.
+var lure: PackedInt64Array
+## In einer Abschreckwolke (`repel`): 1, sonst 0.
+var repel: PackedByteArray
+## Anker (`anchors`): Felder.
+var anchors := PackedInt32Array()
+## Expansionsdrang (`drive`): 0 niedrig, 1 mittel, 2 hoch; gewünschte Stufe und
+## Tick, ab dem sie wirkt (F130b).
+var drive := 1
+var drive_pending := 1
+var drive_switch_tick := 0
+## Fundstücke (`items`): Feld, Art, Wert (0 = aufgebraucht).
+var item_cell := PackedInt32Array()
+var item_kind := PackedStringArray()
+var item_value := PackedInt64Array()
 ## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
 var particle_cell := PackedInt32Array()
 var particle_dir := PackedByteArray()
@@ -98,6 +118,10 @@ func _init(fine_width: int, fine_height: int) -> void:
 	trail.resize(n)
 	residue = PackedInt32Array()
 	residue.resize(n)
+	lure = PackedInt64Array()
+	lure.resize(n)
+	repel = PackedByteArray()
+	repel.resize(n)
 
 
 func is_slime(i: int) -> bool:
@@ -142,6 +166,15 @@ func checksum() -> String:
 	ctx.update(scent.to_byte_array())
 	ctx.update(trail.to_byte_array())
 	ctx.update(residue.to_byte_array())
+	ctx.update(lure.to_byte_array())
+	ctx.update(repel)
+	var tools := PackedInt64Array([drive, drive_pending, drive_switch_tick])
+	for arr in [lure_center, lure_age, repel_center, repel_age, anchors, item_cell]:
+		tools.append(arr.size())
+		for v in arr:
+			tools.append(v)
+	tools.append_array(item_value)
+	ctx.update(tools.to_byte_array())
 	var counts := PackedInt64Array([particle_cell.size()])
 	ctx.update(counts.to_byte_array())
 	if not particle_cell.is_empty():   # leere Arrays nimmt HashingContext nicht an

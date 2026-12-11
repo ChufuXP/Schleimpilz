@@ -13,6 +13,8 @@ extends RefCounted
 ##   0     drang hoch
 ##   120   lock 34,18          (Koordinaten fein)
 
+const StepTools := preload("res://scripts/sim/step_tools.gd")
+
 ## Name → [Zahl der Argumente, Umsetzungsschritt]. Noch nicht umgesetzte Befehle
 ## werden mit Verweis auf ihren Schritt abgelehnt.
 const KNOWN := {
@@ -105,5 +107,10 @@ func _check(cmd: Dictionary) -> String:
 
 
 ## Führt einen geprüften Befehl aus. Rückgabe: leer = ausgeführt, sonst Grund.
-func _execute(_sim, cmd: Dictionary) -> String:
+func _execute(sim, cmd: Dictionary) -> String:
+	if KNOWN[cmd["name"]][1] == "S8":
+		var reason: String = StepTools.execute(sim, cmd["name"], cmd["args"])
+		if reason.is_empty():
+			event(sim.state.tick, "Befehl: %s %s" % [cmd["name"], " ".join(cmd["args"])])
+		return reason
 	return "noch nicht umgesetzt (%s)" % KNOWN[cmd["name"]][1]

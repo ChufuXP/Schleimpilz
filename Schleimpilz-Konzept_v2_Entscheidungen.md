@@ -373,5 +373,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F215** (F185–F214 im Simulationsplan).
+- Fragenummern fortsetzen ab **F216** (F185–F215 im Simulationsplan).
 

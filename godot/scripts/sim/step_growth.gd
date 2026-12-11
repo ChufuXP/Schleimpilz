@@ -44,6 +44,9 @@ static func growth(sim) -> void:
 	var neighbors := state.grid.neighbors
 	var terrain := state.terrain
 	var residue := state.residue
+	var lure := state.lure
+	var repel := state.repel
+	var lured := false
 	var front := SimState.FLAG_FRONT
 	var wall := SimState.TERRAIN_WALL
 	var moist_mask := 3 << SimState.MOISTURE_SHIFT
@@ -58,13 +61,17 @@ static func growth(sim) -> void:
 	var cells: PackedInt32Array = sim.slime_cells
 	for i in cells:
 		flags[i] &= ~front
+		if lure[i] > 0:
+			lured = true
 		var base := i * 6
 		for d in 6:
 			var nb := neighbors[base + d]
 			if nb < 0 or _cand_map[nb] or biomass[nb] > 0 or terrain[nb] & wall:
 				continue
-			if (terrain[nb] & moist_mask == dry_bits or residue[nb] > 0) and not sim.is_lured(nb):
+			if (terrain[nb] & moist_mask == dry_bits or residue[nb] > 0) and lure[nb] == 0:
 				continue   # trocken (F156) oder Schleimspur (F214): nur gelockt
+			if repel[nb]:
+				continue   # Abschreckwolke: nicht hinein [v9]
 			_cand_map[nb] = 1
 			keys.append(nb)
 	for c in keys:
@@ -72,8 +79,10 @@ static func growth(sim) -> void:
 	if keys.is_empty():
 		return
 
-	# Guthaben auffüllen (Rate ohne Wolke, F122; mit Wolke ab S8)
-	var rate: int = sim.mods.get_rate("spread_free").global_value
+	# Guthaben auffüllen
+	# Ausbreitung: mit Wolke volle Rate, ohne Wolke verringert (F122). Gilt, wenn
+	# ein Pilzfeld in der Lockwolke liegt (nur Teile in Reichweite folgen ihr).
+	var rate: int = sim.mods.get_rate("spread" if lured else "spread_free").global_value
 	sim.growth_budget = mini(sim.growth_budget + rate, BUDGET_CAP_CELLS * UNIT)
 
 	keys.sort()
@@ -86,7 +95,7 @@ static func growth(sim) -> void:
 	var food := state.food
 	for k in count:
 		var c := keys[k]
-		var pull := scent[c] + trail[c]
+		var pull := scent[c] + trail[c] + lure[c]
 		if food[c] > 0:
 			pull += FOOD_PULL   # Nahrungsfeld selbst: immer zuerst bewachsen [v9]
 		scores[k] = pull * TIE_BREAK + rng.next_int(TIE_BREAK)

@@ -21,6 +21,8 @@ const WALL_CHARS := {".": 0, "#": 1, "D": 2}
 const LIGHT_CHARS := {".": SimState.LIGHT_NORMAL, "h": SimState.LIGHT_BRIGHT, "d": SimState.LIGHT_DARK}
 const MOISTURE_CHARS := {".": SimState.MOISTURE_NORMAL, "t": SimState.MOISTURE_DRY, "n": SimState.MOISTURE_WET}
 const OBJECT_TYPES := ["food", "bacteria", "item", "door", "switch"]
+## Fundstück-Arten (F125b): snack = Happen, Nahrung auf einmal (F169).
+const ITEM_KINDS := ["snack"]
 
 var errors: PackedStringArray = []
 var source_name := ""
@@ -125,7 +127,23 @@ func build_state() -> SimState:
 		state.terrain_class[i] = light * 3 + moisture
 	_place_food(state)
 	_place_start(state)
+	_place_items(state)
 	return state
+
+
+## Fundstücke auf die Mitte ihres groben Feldes (F125b, F169).
+func _place_items(state: SimState) -> void:
+	for obj in objects:
+		if obj["type"] != "item":
+			continue
+		var pos: Vector2i = obj["pos"]
+		var fine := HexGrid.fine_of_coarse_center(pos.x, pos.y, SimConfig.GRID_SCALE)
+		state.item_cell.append(state.grid.index(fine.x, fine.y))
+		state.item_kind.append(obj["kind"])
+		var value: int = obj["value"]
+		if obj["kind"] == "snack" and value == 0:
+			value = SimConfig.SNACK_FOOD
+		state.item_value.append(value)
 
 
 # --- Kopf -------------------------------------------------------------------
@@ -230,6 +248,9 @@ func _parse_object(text: String, line_no: int) -> void:
 		"item":
 			if parts.size() < 3 or parts.size() > 4:
 				_error(line_no, "item erwartet: item art x,y [wert]")
+				return
+			if not parts[1] in ITEM_KINDS:
+				_error(line_no, "unbekannte Fundstück-Art „%s“ (bekannt: %s)" % [parts[1], ", ".join(ITEM_KINDS)])
 				return
 			obj["kind"] = parts[1]
 			obj["pos"] = _pos(parts[2], line_no)

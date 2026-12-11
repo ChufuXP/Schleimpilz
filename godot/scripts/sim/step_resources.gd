@@ -309,6 +309,14 @@ static func update_idle(sim) -> void:
 	var parallel_limit := SimConfig.ticks(SimConfig.PARALLEL_TICKS)
 	var front_limit := SimConfig.ticks(SimConfig.FRONT_GIVE_UP)
 	for i in cells:
+		if flags[i] & (SimState.FLAG_ANCHOR | SimState.FLAG_ANCHOR_LINK):
+			idle[i] = 0
+			continue
+		if state.repel[i]:
+			# Abschreckwolke: sofort zum Abbau, auch mit Durchfluss (F199)
+			idle[i] += 1
+			idle_limit[i] = 1
+			continue
 		if flags[i] & SimState.FLAG_DEPOSIT:
 			idle[i] = 0
 			continue
@@ -436,10 +444,10 @@ static func recycling(sim) -> void:
 	var lost := 0
 	var to_remove := PackedInt32Array()
 	for i in sim.slime_cells:
-		if flags[i] & protect:
-			continue
 		var starving: bool = flags[i] & SimState.FLAG_RETRACT != 0
-		if not starving and (idle[i] == 0 or idle[i] < limits[i]):
+		# Anker und Verbindung: nie abbauen, nur ausdünnen (F120a, F120b)
+		var held: bool = flags[i] & protect != 0
+		if held or (not starving and (idle[i] == 0 or idle[i] < limits[i])):
 			# [V] Ausdünnen: Liegt die Dicke deutlich über dem Ziel (Ader wird
 			# nicht mehr gebraucht), wird der Überschuss recycelt und fließt
 			# dorthin, wo Nahrung gebraucht wird (z. B. zur Front).

@@ -101,6 +101,9 @@ static func _add_influences(sim) -> void:
 	for i in list:
 		if terrain[i] & mask == dark_bits:
 			trail[i] += dark[tclass[i]]
+	# Abschreckwolke: dort verschwindet die Spur [V] (F179: schwächt sie)
+	for i in sim.repel_cells:
+		trail[i] = 0
 
 
 ## 1 Partikel je CELLS_PER_PARTICLE Pilzfelder, mindestens 1, höchstens MAX_PARTICLES.
@@ -161,6 +164,7 @@ static func _move(sim) -> void:
 	var wall := SimState.TERRAIN_WALL
 	var trail := state.trail
 	var scent := state.scent
+	var lure := state.lure
 	var cells: PackedInt32Array = sim.slime_cells
 	var pc := state.particle_cell
 	var pd := state.particle_dir
@@ -189,7 +193,7 @@ static func _move(sim) -> void:
 					c = -1
 					break
 			if c >= 0:
-				v = trail[c] + scent[c]
+				v = trail[c] + scent[c] + lure[c]
 			sensed[s_idx] = v
 		var f := sensed[0]
 		var l := sensed[1]

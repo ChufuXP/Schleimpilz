@@ -40,6 +40,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F212 | **Verdauung nach Bedarf:** Ein Feld verdaut nur so viel, wie es an Energie braucht (fehlende Reserve + Energie zum Verdicken), höchstens die Verdauungsrate. Der Rest bleibt Nahrung und fließt weiter. Ergänzt F109. |
 | F213 | **Pilz ohne Geruch bleibt blind:** Nahrung außerhalb der Geruchsreichweite findet er nicht von selbst. Der Spieler führt ihn mit der Lockwolke. Die Partikel erkunden nicht über den Saum hinaus (6.2). |
 | F214 | **Schleimspur (v9) übernommen:** Wo sich der Pilz zurückgezogen hat, wächst er nur gelockt wieder hin. Die Spur verblasst nach 50 Prototyp-Ticks (≈ 10 s, Balance-Wert). |
+| F215 | Nach S7: **erst mit S8 weitermachen**; die Messung am PC des Nutzers folgt später, danach Entscheidung über weitere Leistungsmaßnahmen (8.3, O9). |
 
 ---
 
@@ -569,7 +570,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F215**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F216**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|
