@@ -132,7 +132,19 @@ func build_state() -> SimState:
 	_place_start(state)
 	_place_items(state)
 	_place_doors(state)
+	_place_bacteria(state)
 	return state
+
+
+## Bakterien auf die Mitte ihres groben Feldes, je BACTERIUM_FOOD N (F104).
+func _place_bacteria(state: SimState) -> void:
+	for obj in objects:
+		if obj["type"] != "bacteria":
+			continue
+		var pos: Vector2i = obj["pos"]
+		var fine := HexGrid.fine_of_coarse_center(pos.x, pos.y, SimConfig.GRID_SCALE)
+		state.bact_cell.append(state.grid.index(fine.x, fine.y))
+		state.bact_food.append(SimConfig.BACTERIUM_FOOD * SimConfig.UNIT)
 
 
 ## Türen und Schalter (F172, F219, F220). Reihenfolge wie in der Datei;
@@ -371,7 +383,7 @@ func _check_objects() -> void:
 				inside = false
 		if not inside:
 			continue
-		if obj["type"] in ["food", "switch"] and maps["walls"][obj["pos"].y][obj["pos"].x] != ".":
+		if obj["type"] in ["food", "switch", "bacteria"] and maps["walls"][obj["pos"].y][obj["pos"].x] != ".":
 			_error(obj["line"], "%s liegt nicht auf Boden" % obj["type"])
 		if obj["type"] == "door":
 			for p in obj["cells"]:

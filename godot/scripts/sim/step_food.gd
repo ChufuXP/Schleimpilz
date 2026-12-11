@@ -55,6 +55,74 @@ static func build_sources(state: SimState) -> Array:
 	return sources
 
 
+# --- Bakterien (S12) ------------------------------------------------------------
+
+## Bakterien (F104, F151, F225–F227), Schritt 0b: Eingekreiste werden gefressen,
+## die anderen ziehen alle BACTERIUM_MOVE_EVERY auf ein zufälliges freies Feld.
+## Gefressen: Die Nahrung geht in sein Feld; der Pilz wächst dorthin (Nahrung
+## zieht das Wachstum stark an) [V]. Das zählt als Aufnahme (F222).
+static func bacteria(sim) -> void:
+	var state: SimState = sim.state
+	if state.bact_cell.is_empty():
+		return
+	var map: PackedByteArray = sim.bact_map
+	var move: bool = state.tick % SimConfig.ticks(SimConfig.BACTERIUM_MOVE_EVERY) == 0
+	var free := PackedInt32Array()
+	for k in state.bact_cell.size():
+		if state.bact_food[k] <= 0:
+			continue
+		var c := state.bact_cell[k]
+		free.resize(0)
+		for d in 6:
+			var nb := state.grid.neighbors[c * 6 + d]
+			# Türfelder meidet ein Bakterium, auch offene [V]; sie zählen wie Wand.
+			if nb >= 0 and state.terrain[nb] & (SimState.TERRAIN_WALL | SimState.TERRAIN_DOOR) == 0 \
+					and state.biomass[nb] == 0 and map[nb] == 0:
+				free.append(nb)
+		if free.is_empty():
+			# eingekreist (F226): gefressen
+			state.food[c] += state.bact_food[k]
+			state.bact_food[k] = 0
+			map[c] = 0
+			sim.intake = true
+			sim.bacteria_dirty = true
+			sim.commands.event(state.tick, "Bakterium %d gefressen (%d N)" % [k + 1, SimConfig.BACTERIUM_FOOD])
+			continue
+		if move:
+			var to := free[sim.rng_bacteria.next_int(free.size())]
+			map[c] = 0
+			map[to] = 1
+			state.bact_cell[k] = to
+			sim.bacteria_dirty = true
+
+
+## Geruch der Bakterien (F227): wie ein Vorkommen aus 1 grobem Feld.
+static func _add_bacteria_scent(sim, percent: int) -> void:
+	var state: SimState = sim.state
+	var radius := SimConfig.GRID_SCALE
+	for k in state.bact_cell.size():
+		if state.bact_food[k] <= 0:
+			continue
+		var start := state.bact_cell[k]
+		var cells := PackedInt32Array([start])
+		var dist := PackedInt32Array([0])
+		var seen := {start: true}
+		var j := 0
+		while j < cells.size():
+			var i := cells[j]
+			var di := dist[j]
+			j += 1
+			state.scent[i] += (radius + 1 - di) * SimConfig.SCENT_PER_STEP * percent / 100
+			if di >= radius:
+				continue
+			for d in 6:
+				var nb := state.grid.neighbors[i * 6 + d]
+				if nb >= 0 and not seen.has(nb) and not state.is_wall(nb):
+					seen[nb] = true
+					cells.append(nb)
+					dist.append(di + 1)
+
+
 ## Geruch eines Vorkommens neu berechnen, z. B. nach einer Türänderung (S10).
 static func recompute_scent(state: SimState, src: FoodSource) -> void:
 	src.scent_cells = PackedInt32Array()
@@ -116,6 +184,9 @@ static func update_scent(sim, force := false) -> void:
 	if deposit_food < sim.deposit_food_last:
 		sim.intake = true
 	sim.deposit_food_last = deposit_food
+	if sim.bacteria_dirty:
+		changed = true
+		sim.bacteria_dirty = false
 	if not changed:
 		return
 	var percent: int = SimConfig.SCENT_END_PERCENT if sim.light_neutral else 100
@@ -130,3 +201,4 @@ static func update_scent(sim, force := false) -> void:
 			continue
 		for k in src.scent_cells.size():
 			state.scent[src.scent_cells[k]] += src.scent_strength[k] * percent / 100
+	_add_bacteria_scent(sim, percent)

@@ -32,6 +32,7 @@ var state: SimState
 var mods: Modifiers
 var rng_growth: Rng
 var rng_particles: Rng
+var rng_bacteria: Rng
 ## Aktive Fläche der Spur (Plan 6.3, U18): Liste und Karte (1 = aktiv).
 var trail_active := PackedInt32Array()
 var trail_active_map := PackedByteArray()
@@ -69,6 +70,9 @@ var reconnect_dist_valid := false
 ## Levelende (S11): Aufnahme von außen in diesem Tick (F222), Nahrung in den
 ## Vorkommen beim letzten Tick, Licht neutral (F221).
 var intake := false
+## Bakterien (S12): 1 = Feld trägt ein Bakterium; Geruch neu berechnen.
+var bact_map := PackedByteArray()
+var bacteria_dirty := false
 var deposit_food_last := 0
 var light_neutral := false
 ## Stand des Netzes bei der letzten Stromkreis-Prüfung (S10).
@@ -105,6 +109,12 @@ func _init(start_state: SimState) -> void:
 	mods = SimConfig.create_modifiers()
 	rng_growth = Rng.new(state.seed_value, STREAM_GROWTH)
 	rng_particles = Rng.new(state.seed_value, STREAM_PARTICLES)
+	rng_bacteria = Rng.new(state.seed_value, STREAM_BACTERIA)
+	bact_map.resize(state.grid.cell_count)
+	for k in state.bact_cell.size():
+		if state.bact_food[k] > 0:
+			bact_map[state.bact_cell[k]] = 1
+	bacteria_dirty = not state.bact_cell.is_empty()
 	commands = Commands.new()
 	for i in state.grid.cell_count:
 		if state.biomass[i] > 0:
@@ -123,6 +133,7 @@ func tick() -> void:
 	var t := Time.get_ticks_usec() if profiling else 0
 	_refresh_slime_cells()              # Felder, die außerhalb des Ticks dazukamen
 	commands.apply_due(self)            # 0
+	StepFood.bacteria(self)             # 0b Bakterien
 	StepFood.update_scent(self)         # 0b
 	if profiling: t = _lap("0 Befehle, Nahrung", t)
 	StepResources.digestion(self)       # 1

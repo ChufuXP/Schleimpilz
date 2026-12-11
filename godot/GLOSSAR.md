@@ -110,7 +110,10 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Nahrungsvorkommen | `FoodSource` | | im Code |
 | angebunden | `connected` | Pilz berührt das Vorkommen; Geruch lockt nicht mehr | im Code |
 | Geruch | `scent`, `step_food.gd` | eigene Ebene, wird zur Spur addiert | im Code |
-| Bakterium | `bacterium` | bewegliche Nahrung; im Level-Format `bacteria` | geplant |
+| Bakterium | `bact_cell`, `bact_food`, `StepFood.bacteria()` | bewegliche Nahrung (120 N); im Level-Format `bacteria x,y`; zieht alle 10 Ticks zufällig auf ein freies Feld (F225) | im Code |
+| Bakterien-Feld | `sim.bact_map` | 1 = Feld trägt ein Bakterium; der Pilz wächst dort nicht hinein | im Code |
+| eingekreist | – | kein freies Nachbarfeld mehr (Pilz, Wand, Tür): gefressen (F151, F226) | im Code |
+| Bakterien-Geruch | `_add_bacteria_scent()` | wie ein Vorkommen aus 1 grobem Feld, zieht mit (F227) | im Code |
 | Fundstück | `item_cell`, `item_kind`, `item_value` | im Level-Format `item` | im Code |
 | Happen | `snack` | Fundstück mit Nahrung | im Code |
 

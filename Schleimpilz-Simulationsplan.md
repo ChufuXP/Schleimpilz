@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (24. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S11 fertig
+Stand: 2026-12-11 (25. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S12 fertig
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -52,6 +52,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F224 | **Biomasse im Licht** (Freigabe „Fruchten“, Halten, Sporenzahl) zählt **nur im Hauptteil**. |
 | F225 | **Bakterium bewegt sich zufällig**, nur auf freie Felder (nie auf Pilz oder Wand), alle 10 Ticks 1 Feld. Fliehen vor dem Pilz ist eine mögliche spätere Steigerung. |
 | F226 | **Eingekreist** ist ein Bakterium, wenn es **nirgends mehr hinziehen kann**: Jedes Nachbarfeld ist Pilz oder Wand (auch geschlossene Tür). Dann wird es gefressen (F151). |
+| F227 | **Bakterien riechen schwach:** wie ein Vorkommen aus 1 grobem Feld (2 feine Felder weit); der Geruch zieht mit. |
 
 ---
 
@@ -478,7 +479,7 @@ switch  44,5   door 2  close                         # open oder close, einmalig
 | T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne (angelegt, Lösung `t4_loesung.txt`; Testwerte `fruit_min_b = 80`, `min_spores = 2`) |
 | T5 | Steg | Anker (F216), Umzug über einen schmalen Gang, Abschreckwolke (angelegt, Lösung `t5_loesung.txt`) |
 | T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke (angelegt, Lösung `t6_loesung.txt`) |
-| T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen |
+| T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen (angelegt, Lösung `t7_loesung.txt`) |
 | T8 | Prototyp Level 1 | umgewandelte Karte aus dem Prototyp; volle Größe für die Leistungsmessung |
 
 Die Test-Level werden nicht ausgeliefert (F174).
@@ -549,7 +550,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S11) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S12) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -593,6 +594,12 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U36 | Unter der Mindestzahl Sporen: Ergebnis „nicht geschafft“, 0 Sterne. Nach Ende (gewonnen, nicht geschafft, verloren) bleibt der Zustand stehen, `tick()` tut nichts mehr | F142 |
 | U37 | Level-Kopf `min_spores` (freiwillig, Standard 50) | Sternschwellen je Level einstellbar (Abschnitt 5) |
 | U38 | Hunger, Fruchtung und Sporen liegen in `step_fruiting.gd`, Teile und Hauptteil in `step_parts.gd` (statt einer Datei `step_checks.gd`) | Übersicht |
+| U39 | Ein Bakterium steht auf einem feinen Feld (Mitte seines groben Feldes) mit 120 N; der Pilz wächst nicht auf ein Bakterien-Feld | F225 |
+| U40 | Gefressen: Die Nahrung des Bakteriums geht in sein Feld; das Feld wird nicht sofort Pilz, sondern über das normale Wachstum (Nahrung zieht stark an) | Mengen bleiben im Versorgungsbaum; abweichend von Plan Schritt 0b |
+| U41 | Bakterien meiden Türfelder, auch offene; Türfelder zählen beim Einkreisen wie Wand | sonst stünde ein Bakterium beim Schließen in der Wand |
+| U42 | Einkreisen wird jeden Tick geprüft, gezogen wird nur alle 10 Ticks | |
+
+**Stand S12:** T7 ist per Befehlsliste lösbar (`t7_loesung.txt`, Test in `test_levels.gd`): Mit der Lockwolke in die drei Sackgassen geführt, frisst der Pilz die Bakterien bei Tick 169, 357 und 507. 7 Tests in `test_bacteria.gd` (Laden, Ziehen nur auf freie Felder, Einkreisen, Wand zählt mit, Flucht durch eine Lücke, Geruch zieht mit, kein Wachstum auf das Bakterium). Das Zustandsbild zeigt Bakterien noch nicht.
 
 **Stand S11:** T4 ist per Befehlsliste gewinnbar (`t4_loesung.txt`, Test in `test_levels.gd`): Nahrung bei Tick 50, vorbereiten bei 350, Fruchten möglich ab 367, fruchten bei 560, gewonnen bei 659 mit 4 Sporen und 3 Sternen (Testwerte). 7 Tests in `test_fruiting.gd` (Hunger und Ende, Aufnahme erkannt, Vorbereiten endgültig und Licht neutral, Freigabe, Pause, Sporen und Sterne, nicht geschafft). `replay.gd` zeigt Phase, Sporen und Sterne. **Hinweis Balance:** Mit den Standardwerten (2 000 B im Licht, 50 Sporen) braucht ein Level sehr viel Nahrung; im Test hatte der Pilz insgesamt rund 300 B.
 
@@ -610,7 +617,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F227**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F228**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

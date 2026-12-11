@@ -104,6 +104,7 @@ Dieses Dokument hält die Entscheidungen der Konzept-Überarbeitung fest. Es erg
 | F147 | Nahrungsarten: **feste Vorkommen** und **bewegliche Bakterien** |
 | F225 | Bakterien ziehen **zufällig** auf freie Felder (nie auf Pilz oder Wand). |
 | F226 | „Rundherum umgeben“ heißt: Das Bakterium kann **nirgends mehr hin** (Nachbarfelder nur Pilz oder Wand). |
+| F227 | Bakterien riechen **schwach** (wie ein Vorkommen aus 1 grobem Feld), der Geruch zieht mit. |
 | F151 | Ein Bakterium wird gefressen, wenn es **rundherum von Pilz umgeben** ist. |
 | F158 | Jedes **neue Feld kostet Biomasse**. Ohne Nahrung wandert der Pilz: hinten abbauen (Recycling), vorne aufbauen. |
 
@@ -381,5 +382,5 @@ Basiswerte aller sechs Raten · Höhe der Geländeboni · Energiekosten im Licht
 - Einfache Sprache, kurzer Kontext zu jeder Frage; bei Bedarf das **natürliche Vorbild** (*Physarum*) erläutern und kennzeichnen, wenn etwas nicht geprüft ist.
 - Sachlich und konstruktiv; Fehler, Widersprüche und Folgen von Entscheidungen offen ansprechen.
 - Der Auftraggeber ist **Godot-Anfänger**: Schritte in Godot einzeln und genau anleiten.
-- Fragenummern fortsetzen ab **F227** (F185–F226 im Simulationsplan).
+- Fragenummern fortsetzen ab **F228** (F185–F227 im Simulationsplan).
 

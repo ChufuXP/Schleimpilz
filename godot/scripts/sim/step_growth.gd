@@ -48,6 +48,7 @@ static func growth(sim) -> void:
 	var residue := state.residue
 	var lure := state.lure
 	var repel := state.repel
+	var bact: PackedByteArray = sim.bact_map
 	var lured := false
 	var front := SimState.FLAG_FRONT
 	var wall := SimState.TERRAIN_WALL
@@ -68,8 +69,8 @@ static func growth(sim) -> void:
 		var base := i * 6
 		for d in 6:
 			var nb := neighbors[base + d]
-			if nb < 0 or _cand_map[nb] or biomass[nb] > 0 or terrain[nb] & wall:
-				continue
+			if nb < 0 or _cand_map[nb] or biomass[nb] > 0 or terrain[nb] & wall or bact[nb]:
+				continue   # Bakterium: Feld besetzt (F225) [V]
 			if (terrain[nb] & moist_mask == dry_bits or residue[nb] > 0) and lure[nb] == 0:
 				continue   # trocken (F156) oder Schleimspur (F214): nur gelockt
 			if repel[nb]:

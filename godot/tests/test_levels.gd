@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Test-Level mit Lösung als Befehlsliste (Plan 9.2, Abschluss S8):
-## T2 Labyrinth, T5 Steg (S8), T6 Tür und Schalter (S10) und T4 Lichtung (S11)
+## T2 Labyrinth, T5 Steg (S8), T6 Tür und Schalter (S10), T4 Lichtung (S11) und
+## T7 Bakterien (S12)
 ## müssen per Befehlsliste lösbar bzw. gewinnbar sein.
 
 const Commands := preload("res://scripts/sim/commands.gd")
@@ -103,4 +104,20 @@ func test_t4_solution_wins() -> void:
 	check("Fruchten möglich" in texts, "Fruchten wurde möglich")
 	check_eq(sim.state.result, SimState.RESULT_WON, "T4 gewonnen (Phase %s)" % sim.state.phase())
 	check(sim.state.stars >= 1, "mindestens 1 Stern (%d)" % sim.state.stars)
+	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")
+
+
+func test_t7_solution_eats_all_bacteria() -> void:
+	var sim := _load("res://levels/t7_loesung.txt")
+	if sim == null:
+		return
+	for _t in sim.commands.ticks:
+		sim.tick()
+	var eaten := 0
+	for e in sim.commands.events:
+		if e["text"].begins_with("Bakterium") and e["text"].contains("gefressen"):
+			eaten += 1
+	check_eq(eaten, 3, "alle drei Bakterien gefressen")
+	for k in sim.state.bact_food.size():
+		check_eq(sim.state.bact_food[k], 0, "Bakterium %d ist weg" % (k + 1))
 	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")

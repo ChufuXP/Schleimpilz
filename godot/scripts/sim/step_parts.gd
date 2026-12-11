@@ -159,7 +159,7 @@ static func reconnect(sim) -> void:
 		for i in cells:
 			for d in 6:
 				var nb := neighbors[i * 6 + d]
-				if nb < 0 or biomass[nb] > 0 or dist[nb] < 0:
+				if nb < 0 or biomass[nb] > 0 or dist[nb] < 0 or sim.bact_map[nb]:
 					continue
 				if terrain[nb] & moist_mask == dry_bits and state.lure[nb] == 0:
 					continue   # ins Trockene nur gelockt (F156)

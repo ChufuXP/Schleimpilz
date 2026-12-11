@@ -116,6 +116,9 @@ var switch_cells: Array[PackedInt32Array] = []
 var switch_door := PackedInt32Array()
 var switch_opens := PackedByteArray()
 var switch_state := PackedByteArray()
+## Bakterien (F104, F225–F227): Feld und Nahrung (0 = gefressen).
+var bact_cell := PackedInt32Array()
+var bact_food := PackedInt64Array()
 ## Partikel (Plan 6.2): Feld und Richtung (0–5) je Partikel.
 var particle_cell := PackedInt32Array()
 var particle_dir := PackedByteArray()
@@ -248,7 +251,7 @@ func checksum() -> String:
 		for v in arr:
 			tools.append(v)
 	tools.append_array(item_value)
-	for arr in [door_open, switch_state]:
+	for arr in [door_open, switch_state, bact_cell, bact_food]:
 		tools.append(arr.size())
 		for v in arr:
 			tools.append(v)
