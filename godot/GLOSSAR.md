@@ -32,19 +32,26 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Energie (E) | `energy` | | im Code |
 | Biomasse (B) | `biomass` | Dicke des Pilzes in einem Feld | im Code |
 | Einheit | `UNIT` | 1 N, E oder B = 10 000 (F195) | im Code |
-| Rate | `Rate` | Wert mit Basis, Boni und Untergrenze | geplant |
-| Basiswert | `base` | | geplant |
-| Bonus | `bonus` | Prozentwert mit Quelle | geplant |
-| Quelle eines Bonus | `source` | z. B. „dunkel“, „Mutation X“ | geplant |
-| Untergrenze | `floor_percent` | mindestens 10 % der Basis (F163) | geplant |
-| Modifikator-System | `modifiers.gd` | | geplant |
-| Aufschlüsselung | `breakdown()` | Zusammensetzung einer Rate für Tooltips | geplant |
-| Verdauung | `digestion` | N → E | geplant |
-| Umwandlung | `conversion` | E → B | geplant |
-| Ausbreitung | `spread` | neue Felder je Tick | geplant |
-| Recycling | `recycling` | B → N mit Verlust | geplant |
-| Transport | `transport` | Fluss der Nahrung | geplant |
-| Grundverbrauch | `upkeep` | E-Verbrauch je B | geplant |
+| Rate | `Rate` | Wert mit Basis, Boni und Untergrenze | im Code |
+| Basiswert | `base` | | im Code |
+| Bonus | `bonus` | Prozentwert mit Quelle | im Code |
+| Quelle eines Bonus | `source` | z. B. „dunkel“, „Mutation X“ | im Code |
+| Untergrenze | `FLOOR_PERCENT` | mindestens 10 % der Basis (F163) | im Code |
+| Modifikator-System | `modifiers.gd` | | im Code |
+| Aufschlüsselung | `breakdown()` | Zusammensetzung einer Rate für Tooltips | im Code |
+| Verdauung | `digestion` | N → E | im Code |
+| Umwandlung | `conversion` | E → B | im Code |
+| Ausbreitung | `spread` | neue Felder je Tick | im Code |
+| Recycling | `recycling` | B → N mit Verlust | im Code |
+| Transport | `transport` | Fluss der Nahrung | im Code |
+| Grundverbrauch | `upkeep` | E-Verbrauch je B | im Code |
+| Ausbreitung ohne Wolke | `spread_free` | eigene Rate mit −50 % und Expansionsdrang | im Code |
+| Energie im Hellen | `bright_cost` | | im Code |
+| Verlust im Trockenen | `dry_loss` | | im Code |
+| Recycling-Ausbeute | `RECYCLING_YIELD_PERCENT` | 80 % (F146) | im Code |
+| Tickrate | `TICKS_PER_SECOND` | 10 (F187) | im Code |
+| Umrechnung je Tick | `per_tick()` | Menge je Prototyp-Tick → je Tick (F197) | im Code |
+| Umrechnung Dauer | `ticks()` | Prototyp-Ticks → Ticks (F197) | im Code |
 | Durchfluss | `flow` | geglättete Nahrungsmenge durch ein Feld | geplant |
 | Bedarf | `demand` | wohin Nahrung fließen soll (F136) | geplant |
 | Reserve | `reserve` | Energie, unter der ein Feld Bedarf meldet | geplant |
@@ -142,5 +149,5 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 | Zustandsbild | `snapshot.gd`, `snapshot_image.gd` | Prüfbild als PNG | im Code |
 | Leistungsmessung | `bench.gd` | | im Code |
 | Testfall | `test_case.gd` | Grundlage jeder Testdatei: `check`, `check_eq` | im Code |
-| Testlauf | `run_tests.gd` | startet alle Dateien `test_*.gd` | im Code |
+| Testlauf | `run_tests.gd` | startet alle Dateien `test_*.gd`; zählt auch Skriptfehler (`ErrorCounter`) | im Code |
 | Fehler (im Test) | `failures` | Meldungen eines fehlgeschlagenen Tests | im Code |

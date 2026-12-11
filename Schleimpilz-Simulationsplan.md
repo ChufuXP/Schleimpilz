@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (14. Fassung) · **freigegeben (F206)** · noch ohne Code
+Stand: 2026-12-11 (15. Fassung) · **freigegeben (F206)** · noch ohne Code
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -35,6 +35,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F205 | **Code-Sprache:** Bezeichner (Variablen, Funktionen, Dateien) englisch, Kommentare und Ausgaben deutsch. |
 | F206 | Der Plan ist **freigegeben**. Die Umsetzung (S1) beginnt erst nach einer eigenen Freigabe. |
 | F207 | **Glossar:** eigene Datei `godot/GLOSSAR.md` ordnet deutsche Begriffe den englischen Namen im Code zu; wird bei jedem Umsetzungsschritt gepflegt. Kommentare nennen beim ersten Auftreten beide Namen, z. B. „Biomasse (`biomass`)“. |
+| F210 | Nach der Vorab-Messung (8.2a): **F190 bleibt** (Messung vorerst nur am PC). Von Anfang an eingebaut werden: nur aktive Felder bearbeiten, Simulation in einem **eigenen Thread**, Tickrate als Stellschraube (F187). Über weitere Schritte (u. a. C++, O9) wird bei S7 entschieden. |
 
 ---
 
@@ -368,6 +369,12 @@ Gemessen in der Claude-Umgebung (Linux, Intel Xeon 2,3 GHz), Level T8 mit 10 004
 | Laden und Aufbauen des Levels (einmalig) | ≈ 51 ms |
 
 **Bewertung:** Im Ziel von 5 ms je Tick passen nur **knapp 2 Durchläufe über alle Felder**. Der Tick braucht aber mehrere solche Durchläufe (Transport, Spur verteilen, Verdauung …). Gegenmaßnahme 1 aus 8.3 (nur aktive Felder bearbeiten) ist damit **von Anfang an Pflicht**, nicht erst nach S7. Wie schnell dein PC im Vergleich ist, zeigt dieselbe Messung bei dir (**noch offen**).
+
+### 8.2b Grundbauweise für die Leistung (F210)
+
+- **Aktive Felder:** Jeder Schritt arbeitet mit Listen der Pilzfelder und der Front, nie mit der ganzen Karte. Spur und Partikel nur in der aktiven Fläche.
+- **Eigener Thread:** Die Simulation läuft später neben der Grafik in einem eigenen Thread. Sie greift dafür nie auf Szenen oder Nodes zu (ist schon so geplant, Abschnitt 2). Die Grafik liest nur fertige Zwischenstände. Gleiche Abläufe (F188) bleiben erhalten, weil die Simulation selbst nur in **einem** Thread rechnet.
+- **Tickrate als Stellschraube:** Alle Mengen je Tick hängen an einem Wert, sodass 5 statt 10 Ticks pro Sekunde ohne Umbau möglich sind.
 
 ### 8.3 Wenn das Ziel nicht erreicht wird
 
