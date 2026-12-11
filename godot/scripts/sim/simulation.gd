@@ -19,6 +19,7 @@ const StepParticles := preload("res://scripts/sim/step_particles.gd")
 const StepTools := preload("res://scripts/sim/step_tools.gd")
 const StepParts := preload("res://scripts/sim/step_parts.gd")
 const StepPuzzle := preload("res://scripts/sim/step_puzzle.gd")
+const StepFruiting := preload("res://scripts/sim/step_fruiting.gd")
 const Rng := preload("res://scripts/sim/rng.gd")
 const Commands := preload("res://scripts/sim/commands.gd")
 
@@ -65,6 +66,11 @@ var parts_version := -1
 var anchors_changed_for_parts := false
 var reconnect_dist := PackedInt32Array()
 var reconnect_dist_valid := false
+## Levelende (S11): Aufnahme von außen in diesem Tick (F222), Nahrung in den
+## Vorkommen beim letzten Tick, Licht neutral (F221).
+var intake := false
+var deposit_food_last := 0
+var light_neutral := false
 ## Stand des Netzes bei der letzten Stromkreis-Prüfung (S10).
 var circuit_version := -1
 
@@ -110,6 +116,8 @@ func _init(start_state: SimState) -> void:
 
 ## Rechnet einen Tick (Plan Abschnitt 4).
 func tick() -> void:
+	if state.finished():
+		return   # Level zu Ende: Zustand bleibt stehen [V]
 	for key in stats:
 		stats[key] = 0
 	var t := Time.get_ticks_usec() if profiling else 0
@@ -142,6 +150,7 @@ func tick() -> void:
 	_refresh_slime_cells()
 	if profiling: t = _lap("9 Türen, Schalter", t)
 	StepParts.update(self)              # 10 Teile, Hauptteil, Niederlage
+	StepFruiting.step(self)             # 10 Hunger, Fruchtung, Sporen
 	if profiling: t = _lap("10 Prüfungen", t)
 	state.tick += 1
 	for key in stats:

@@ -150,14 +150,20 @@ Die Konzepte sind deutsch, die Namen im Code englisch, Kommentare und Ausgaben d
 
 | Begriff | Name im Code | Bedeutung | Stand |
 |---|---|---|---|
-| Hunger (natürlicher) | `hunger` | | geplant |
-| Fruchtung vorbereiten | `prepare_fruiting` | | geplant |
-| Fruchten | `fruit` | | geplant |
-| Sporenbildung | `sporulation` | feste Dauer (F203) | geplant |
-| Mindestbiomasse im Licht | `fruit_min_biomass` | | geplant |
-| Sporen | `spores` | | geplant |
-| Sterne | `stars` | | geplant |
-| Phase | `phase` | normal, Hunger, vorbereitet, Sporenbildung, gewonnen, verloren | geplant |
+| Levelende | `step_fruiting.gd` | Hunger, Fruchtung, Sporen, Sterne (Teil von Schritt 10) | im Code |
+| Hunger (natürlicher) | `hungry`, `hunger_ticks` | nach 600 Ticks ohne Aufnahme von außen (F222); endet mit der nächsten Aufnahme (B3) | im Code |
+| Aufnahme von außen | `sim.intake` | Nahrung aus Vorkommen, Happen oder Bakterium aufgenommen | im Code |
+| Fruchtung vorbereiten | `prepared`, Befehl `vorbereiten` | endgültig (F166) | im Code |
+| Licht neutral | `sim.light_neutral` | kein Meiden, kein Energie-Aufschlag im Hellen (F221); Geruch −50 % | im Code |
+| Fruchten | Befehl `fruchten`, `can_fruit` | möglich bei Hunger/vorbereitet und genug Biomasse im Licht (F223) | im Code |
+| Biomasse im Licht | `light_biomass()` | nur Hauptteil (F224) | im Code |
+| Sporenbildung | `sporulating`, `spore_ticks`, `spore_paused` | feste Dauer (F203), pausiert unter der Mindestbiomasse (F204) | im Code |
+| Mindestbiomasse im Licht | `fruit_min_b` (Level-Kopf) | in ganzen B | im Code |
+| Mindestzahl Sporen | `min_spores` (Level-Kopf, freiwillig) | Standard 50 | im Code |
+| Sporen | `spores` | 1 je 40 B im Licht am Ende | im Code |
+| Sterne | `stars` | Schwellen 100 / 150 / 200 % der Mindestzahl | im Code |
+| Ergebnis | `result`, `RESULT_WON`, `RESULT_FAILED`, `finished()` | gewonnen, nicht geschafft (F142); danach bleibt der Zustand stehen | im Code |
+| Phase | `phase()` | normal, Hunger, vorbereitet, Sporenbildung, gewonnen, nicht geschafft, verloren | im Code |
 | verloren (Hauptteil tot) | `state.lost` | bleibt vom Hauptteil nichts übrig, ist das Level verloren (F134) | im Code |
 
 

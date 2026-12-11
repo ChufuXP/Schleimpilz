@@ -1,7 +1,7 @@
 extends "res://tests/test_case.gd"
 ## Test-Level mit Lösung als Befehlsliste (Plan 9.2, Abschluss S8):
-## T2 Labyrinth, T5 Steg (S8) und T6 Tür und Schalter (S10) müssen per
-## Befehlsliste lösbar sein.
+## T2 Labyrinth, T5 Steg (S8), T6 Tür und Schalter (S10) und T4 Lichtung (S11)
+## müssen per Befehlsliste lösbar bzw. gewinnbar sein.
 
 const Commands := preload("res://scripts/sim/commands.gd")
 const LevelLoader := preload("res://scripts/sim/level_loader.gd")
@@ -88,4 +88,19 @@ func test_t6_solution_doors_and_switches() -> void:
 	check(not "Schalter 2 berührt" in texts, "Schalter 2 nie berührt")
 	check(sim.state.biomass[goal] > 0, "Ankerfeld am Ziel lebt am Ende")
 	check(not sim.state.lost, "nicht verloren")
+	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")
+
+
+func test_t4_solution_wins() -> void:
+	var sim := _load("res://levels/t4_loesung.txt")
+	if sim == null:
+		return
+	for _t in sim.commands.ticks:
+		sim.tick()
+	var texts := PackedStringArray()
+	for e in sim.commands.events:
+		texts.append(e["text"])
+	check("Fruchten möglich" in texts, "Fruchten wurde möglich")
+	check_eq(sim.state.result, SimState.RESULT_WON, "T4 gewonnen (Phase %s)" % sim.state.phase())
+	check(sim.state.stars >= 1, "mindestens 1 Stern (%d)" % sim.state.stars)
 	check_eq(_rejected(sim), 0, "kein Befehl abgelehnt")

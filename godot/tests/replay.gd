@@ -42,7 +42,7 @@ func _initialize() -> void:
 	sim.commands = cmds
 	DirAccess.make_dir_recursive_absolute(args[1])
 	var csv := FileAccess.open(args[1].path_join("verlauf.csv"), FileAccess.WRITE)
-	csv.store_line("tick;pilzfelder;nahrung;energie;biomasse;verdaut;gewachsen")
+	csv.store_line("tick;pilzfelder;nahrung;energie;biomasse;verdaut;gewachsen;phase;sporen")
 	var t0 := Time.get_ticks_usec()
 	for _t in cmds.ticks:
 		sim.tick()
@@ -54,6 +54,8 @@ func _initialize() -> void:
 		"Level: " + cmds.level_path,
 		"Seed: %d" % cmds.seed_value,
 		"Ticks: %d" % sim.state.tick,
+		"Ergebnis: %s" % sim.state.phase(),
+		"Sporen: %d · Sterne: %d" % [sim.state.spores, sim.state.stars],
 		"Pilzfelder: %d" % sim.slime_cells.size(),
 		"Biomasse: %s B" % _u(SimState.total(sim.state.biomass)),
 		"Prüfsumme: " + sim.state.checksum(),
@@ -73,8 +75,9 @@ func _initialize() -> void:
 
 func _row(sim) -> String:
 	var s: SimState = sim.state
-	return "%d;%d;%s;%s;%s;%s;%d" % [s.tick, sim.slime_cells.size(), _u(SimState.total(s.food)),
-		_u(SimState.total(s.energy)), _u(SimState.total(s.biomass)), _u(sim.totals["digested"]), sim.cells_grown]
+	return "%d;%d;%s;%s;%s;%s;%d;%s;%d" % [s.tick, sim.slime_cells.size(), _u(SimState.total(s.food)),
+		_u(SimState.total(s.energy)), _u(SimState.total(s.biomass)), _u(sim.totals["digested"]), sim.cells_grown,
+		s.phase(), s.spores]
 
 
 ## Menge in ganzen Einheiten mit Komma (für Excel).

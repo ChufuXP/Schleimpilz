@@ -85,6 +85,23 @@ var item_value := PackedInt64Array()
 var main_mark: PackedByteArray
 ## Level verloren, weil der Hauptteil gestorben ist (F134).
 var lost := false
+## Levelende (S11): Mindestbiomasse im Licht (ganze B) und Mindestzahl Sporen
+## aus dem Level; Hunger-Zähler, Phasen, Sporen, Sterne, Ergebnis.
+var fruit_min_b := 0
+var min_spores := 0
+var hunger_ticks := 0
+var hungry := false
+var prepared := false
+var can_fruit := false
+var sporulating := false
+var spore_paused := false
+var spore_ticks := 0
+var spores := 0
+var stars := 0
+var result := 0
+const RESULT_RUNNING := 0
+const RESULT_WON := 1
+const RESULT_FAILED := 2   # zu wenig Sporen (F142)
 ## Türen (F172, F219): Nummer aus dem Level, Felder, Stromkreis-Tür ja/nein,
 ## Anschlusspunkte A und B (feine Felder), offen ja/nein.
 var door_id := PackedInt32Array()
@@ -169,6 +186,29 @@ static func total(values: PackedInt64Array) -> int:
 	return sum
 
 
+## Level zu Ende (gewonnen, nicht geschafft oder verloren)?
+func finished() -> bool:
+	return lost or result != RESULT_RUNNING
+
+
+## Phase als Text (Plan 3.1): normal, Hunger, vorbereitet, Sporenbildung, gewonnen,
+## nicht geschafft, verloren.
+func phase() -> String:
+	if lost:
+		return "verloren"
+	if result == RESULT_WON:
+		return "gewonnen"
+	if result == RESULT_FAILED:
+		return "nicht geschafft"
+	if sporulating:
+		return "Sporenbildung"
+	if prepared:
+		return "vorbereitet"
+	if hungry:
+		return "Hunger"
+	return "normal"
+
+
 ## Öffnet oder schließt Tür `k` im Gelände (Wand-Bit der Türfelder).
 func set_door(k: int, open: bool) -> void:
 	door_open[k] = 1 if open else 0
@@ -200,7 +240,9 @@ func checksum() -> String:
 	ctx.update(lure.to_byte_array())
 	ctx.update(repel)
 	ctx.update(main_mark)
-	var tools := PackedInt64Array([drive, drive_pending, drive_switch_tick, 1 if lost else 0])
+	var tools := PackedInt64Array([drive, drive_pending, drive_switch_tick, 1 if lost else 0,
+		fruit_min_b, min_spores, hunger_ticks, int(hungry), int(prepared), int(can_fruit),
+		int(sporulating), int(spore_paused), spore_ticks, spores, stars, result])
 	for arr in [lure_center, lure_age, repel_center, repel_age, anchors, item_cell]:
 		tools.append(arr.size())
 		for v in arr:

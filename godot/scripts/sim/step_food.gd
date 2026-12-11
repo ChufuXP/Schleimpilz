@@ -95,6 +95,7 @@ static func _compute_scent(state: SimState, src: FoodSource) -> void:
 static func update_scent(sim, force := false) -> void:
 	var state: SimState = sim.state
 	var changed := force
+	var deposit_food := 0
 	for src in sim.food_sources:
 		if not src.active:
 			continue
@@ -104,14 +105,20 @@ static func update_scent(sim, force := false) -> void:
 			left += state.food[i]
 			if state.biomass[i] > 0:
 				touched = true
+		deposit_food += left
 		if left <= 0:
 			src.active = false
 			changed = true
 		if touched != src.connected:
 			src.connected = touched
 			changed = true
+	# Aufnahme von außen (F222): Nahrung in den Vorkommen hat abgenommen.
+	if deposit_food < sim.deposit_food_last:
+		sim.intake = true
+	sim.deposit_food_last = deposit_food
 	if not changed:
 		return
+	var percent: int = SimConfig.SCENT_END_PERCENT if sim.light_neutral else 100
 	state.scent.fill(0)
 	for src in sim.food_sources:
 		for i in src.cells:
@@ -122,4 +129,4 @@ static func update_scent(sim, force := false) -> void:
 		if not src.active or src.connected:
 			continue
 		for k in src.scent_cells.size():
-			state.scent[src.scent_cells[k]] += src.scent_strength[k]
+			state.scent[src.scent_cells[k]] += src.scent_strength[k] * percent / 100

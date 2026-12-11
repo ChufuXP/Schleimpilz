@@ -35,6 +35,7 @@ var coarse_height := 0
 var start := Vector2i(-1, -1)
 var start_biomass := 0
 var fruit_min_biomass := 0
+var min_spores := 0
 var maps := {}            # Abschnittsname → Array[String]
 var map_lines := {}       # Abschnittsname → Zeilennummer des Abschnitts
 ## Objekte: je ein Dictionary mit `type`, `line` und den gelesenen Werten.
@@ -103,6 +104,8 @@ func build_state() -> SimState:
 	state.coarse_width = coarse_width
 	state.coarse_height = coarse_height
 	state.seed_value = seed_value
+	state.fruit_min_b = fruit_min_biomass
+	state.min_spores = min_spores
 	var grid := state.grid
 	var light_rows: Array = maps.get("light", [])
 	var moisture_rows: Array = maps.get("moisture", [])
@@ -193,7 +196,7 @@ func _place_items(state: SimState) -> void:
 
 func _read_header(header: Dictionary) -> void:
 	for key in header:
-		if not key in ["name", "seed", "size", "start", "start_b", "fruit_min_b"]:
+		if not key in ["name", "seed", "size", "start", "start_b", "fruit_min_b", "min_spores"]:
 			_error(header[key][1], "unbekannter Schlüssel „%s“" % key)
 	level_name = _header_text(header, "name")
 	seed_value = _header_int(header, "seed")
@@ -203,6 +206,8 @@ func _read_header(header: Dictionary) -> void:
 	start = _header_pair(header, "start", ",")
 	start_biomass = _header_int(header, "start_b")
 	fruit_min_biomass = _header_int(header, "fruit_min_b")
+	# freiwillig, Standard aus sim_config (Plan Abschnitt 5) [V]
+	min_spores = _header_int(header, "min_spores") if header.has("min_spores") else SimConfig.MIN_SPORES
 
 
 func _header_text(header: Dictionary, key: String) -> String:

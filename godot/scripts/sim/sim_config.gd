@@ -90,7 +90,8 @@ const SNACK_FOOD := 200                  # ganze N (v9: 50 × 4)
 
 # --- Levelende -------------------------------------------------------------------
 
-const HUNGER_AFTER := 300                # Prototyp-Ticks ohne Verdauung [V] (= 60 s)
+const HUNGER_AFTER := 300                # Prototyp-Ticks ohne Aufnahme von außen [V] (= 60 s, F222)
+const SCENT_END_PERCENT := 50            # Geruch bei Hunger/vorbereitet in % (F165 „lockt weniger“) [V]
 const SPORE_BIOMASS := 40                # ganze B im Licht je Spore [V]
 const SPORULATION := 50                  # Prototyp-Ticks (F203: 10 s)
 const MIN_SPORES := 50                   # [V]

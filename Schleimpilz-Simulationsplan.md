@@ -1,6 +1,6 @@
 # Schleimpilz – Simulationsplan (F184)
 
-Stand: 2026-12-11 (23. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S10 fertig
+Stand: 2026-12-11 (24. Fassung) · **freigegeben (F206)** · Umsetzung: S1–S11 fertig
 
 Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der Reihenfolge R5). Grundlage sind `Schleimpilz-Konzept_v2_Entscheidungen.md` (kurz: **Konzept v2**) und, wo Konzept v2 nichts festlegt, `Schleimpilz-Spiel_Konzept.md` (kurz: **Version 9**).
 
@@ -49,6 +49,7 @@ Dieser Plan beschreibt, wie die Simulation in Godot gebaut wird (Schritt 4 der R
 | F221 | **Licht neutral** (bei Hunger und nach „Fruchtung vorbereiten“, F155): Das Meiden **und** der Energie-Aufschlag im Hellen fallen weg. |
 | F222 | **Natürlicher Hunger:** Der Zähler läuft, solange der Pilz **keine Nahrung von außen aufnimmt** (Vorkommen, Happen, Bakterium). Jede Aufnahme setzt ihn zurück und beendet den Hunger (B3). Ersetzt „ohne Verdauung“ in Abschnitt 5. |
 | F223 | **„Fruchten“ aktiv** nur, wenn der Pilz hungert oder vorbereitet ist **und** genug Biomasse im Licht liegt. |
+| F224 | **Biomasse im Licht** (Freigabe „Fruchten“, Halten, Sporenzahl) zählt **nur im Hauptteil**. |
 
 ---
 
@@ -438,6 +439,7 @@ size = 61 x 41
 start = 10, 20
 start_b = 24
 fruit_min_b = 2000
+min_spores = 50   # freiwillig, Standard 50
 
 [walls]          # . Boden   # Wand   D Tür
 #############...
@@ -471,7 +473,7 @@ switch  44,5   door 2  close                         # open oder close, einmalig
 | T1 | Freifläche | Verdauung, Transport, Adern, Wachstum, Spur ohne Werkzeuge |
 | T2 | Labyrinth | Geruch durch Gänge, Wandern ohne Nahrung, Lockwolke (angelegt, Lösung `t2_loesung.txt`) |
 | T3 | Gelände | hell, dunkel, trocken, nass und ihre Wirkungen |
-| T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne |
+| T4 | Lichtung | Hunger, Fruchtung vorbereiten, Fruchten, Sporen, Sterne (angelegt, Lösung `t4_loesung.txt`; Testwerte `fruit_min_b = 80`, `min_spores = 2`) |
 | T5 | Steg | Anker (F216), Umzug über einen schmalen Gang, Abschreckwolke (angelegt, Lösung `t5_loesung.txt`) |
 | T6 | Tür und Schalter | Stromkreis, Tür schließt und trennt, Schalter, Abschreckwolke (angelegt, Lösung `t6_loesung.txt`) |
 | T7 | Bakterien | bewegliche Nahrung, Einschließen und Fressen |
@@ -545,7 +547,7 @@ Jeder Schritt endet mit einem Test, der ohne Fenster läuft. Nach jedem Schritt 
 
 **Freigaben:** Nach S7 (Leistung) und nach S13 (Ende Schritt 4) halte ich an und berichte mit Zahlen.
 
-### 11.1 Festlegungen während der Umsetzung (S4–S10) [V]
+### 11.1 Festlegungen während der Umsetzung (S4–S11) [V]
 
 Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle sind **[V]** und können geändert werden.
 
@@ -583,6 +585,14 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 | U30 | Ein Schalter gilt als berührt, wenn eines der feinen Felder seines groben Feldes Pilz trägt, als verlassen, wenn keines mehr Pilz trägt | F124c |
 | U31 | Stromkreis: ein zusammenhängendes Stück Pilz berührt ein feines Feld von A und eines von B; geprüft, wenn sich das Netz oder eine Tür geändert hat. Der Weg darf durch die offene Tür selbst führen | F172 |
 | U32 | Schließt eine Tür: Biomasse und Nahrung jedes Pilzfeldes in der Tür gehen zu gleichen Teilen an seine Pilz-Nachbarn außerhalb der Tür (Rest an das Feld mit der kleinsten Nummer), Energie geht verloren (F110); ohne Nachbarn stirbt das Feld. Spur, Schleimspur und Anker in der Tür entfallen. Danach werden Geruch, Wolken und Wiederanschluss-Wege neu berechnet | B4, F173 |
+| U33 | Aufnahme von außen (F222) = die Nahrung in den Vorkommen hat gegenüber dem letzten Tick abgenommen, oder ein Happen wurde aufgenommen | messbar ohne eigene Buchführung |
+| U34 | „Nahrung lockt weniger“ (F165): Geruch −50 %, solange Licht neutral ist (Hunger, vorbereitet, Sporenbildung). Hunger und Vorbereiten wirken gleich | F155 behandelt beide gleich |
+| U35 | Licht bleibt während der Sporenbildung neutral, auch wenn der Hunger endet; eine laufende Sporenbildung bricht nicht ab | Ablauf 2.3 |
+| U36 | Unter der Mindestzahl Sporen: Ergebnis „nicht geschafft“, 0 Sterne. Nach Ende (gewonnen, nicht geschafft, verloren) bleibt der Zustand stehen, `tick()` tut nichts mehr | F142 |
+| U37 | Level-Kopf `min_spores` (freiwillig, Standard 50) | Sternschwellen je Level einstellbar (Abschnitt 5) |
+| U38 | Hunger, Fruchtung und Sporen liegen in `step_fruiting.gd`, Teile und Hauptteil in `step_parts.gd` (statt einer Datei `step_checks.gd`) | Übersicht |
+
+**Stand S11:** T4 ist per Befehlsliste gewinnbar (`t4_loesung.txt`, Test in `test_levels.gd`): Nahrung bei Tick 50, vorbereiten bei 350, Fruchten möglich ab 367, fruchten bei 560, gewonnen bei 659 mit 4 Sporen und 3 Sternen (Testwerte). 7 Tests in `test_fruiting.gd` (Hunger und Ende, Aufnahme erkannt, Vorbereiten endgültig und Licht neutral, Freigabe, Pause, Sporen und Sterne, nicht geschafft). `replay.gd` zeigt Phase, Sporen und Sterne. **Hinweis Balance:** Mit den Standardwerten (2 000 B im Licht, 50 Sporen) braucht ein Level sehr viel Nahrung; im Test hatte der Pilz insgesamt rund 300 B.
 
 **Stand S10:** T6 ist per Befehlsliste lösbar (`t6_loesung.txt`, Test in `test_levels.gd`): Tür 1 öffnet bei Tick 82, Schalter 1 löst bei Tick 241 aus, das Ziel ist bei Tick 354 erreicht. Bei Tick 398 ist der Stromkreis unterbrochen (Ursache nicht einzeln geprüft), Tür 1 schließt und trennt den Rest im Startraum ab; der Anker am Ziel (ab Tick 364) hält den rechten Teil als Hauptteil. 5 Tests in `test_puzzle.gd` (Stromkreis auf/zu mit B4, Schalter einmalig, Schalter-Tür offen, Geruch hinter geschlossener Tür, Fehler im Level). `guide.gd` kann jetzt mehrere Ziele und Befehle bei Erreichen eines Ziels. Beobachtung: Das Netz zerreißt im Lauf oft kurz und wächst sofort wieder an (z. B. wenn ein hungerndes Feld in einer Ader stirbt, F201); im Ereignisprotokoll sind das viele Meldungen „Netz zerrissen“ / „wieder verbunden“.
 
@@ -598,7 +608,7 @@ Diese Punkte hat Claude beim Bauen festgelegt, damit die Simulation läuft. Alle
 
 ## 12. Offene Fragen
 
-Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F224**.
+Diese Punkte sind vor oder während der Umsetzung zu klären. Gefragt wird einzeln, ab **F225**.
 
 | Nr. | Frage | Vorschlag |
 |---|---|---|

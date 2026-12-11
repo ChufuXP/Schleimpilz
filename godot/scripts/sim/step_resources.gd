@@ -30,7 +30,7 @@ static func reserve_for(sim, i: int, b: int) -> int:
 	var state: SimState = sim.state
 	var tc: int = state.terrain_class[i]
 	var cost: int = sim.mods.get_rate("upkeep").value(tc) * b / UNIT
-	if state.light_of(i) == SimState.LIGHT_BRIGHT:
+	if state.light_of(i) == SimState.LIGHT_BRIGHT and not sim.light_neutral:
 		cost += sim.mods.get_rate("bright_cost").value(tc)
 	return cost * SimConfig.ticks(SimConfig.RESERVE_TICKS)
 
@@ -67,7 +67,7 @@ static func _load_cost_tables(sim) -> void:
 	_upkeep_cls = up.duplicate()
 	_bright_cls = br.duplicate()
 	for tc in _bright_cls.size():
-		if tc / 3 != SimState.LIGHT_BRIGHT:
+		if tc / 3 != SimState.LIGHT_BRIGHT or sim.light_neutral:   # F221
 			_bright_cls[tc] = 0
 
 
@@ -409,13 +409,14 @@ static func upkeep(sim) -> void:
 	var upkeep_rate: PackedInt64Array = sim.mods.get_rate("upkeep").by_class
 	var bright_rate: PackedInt64Array = sim.mods.get_rate("bright_cost").by_class
 	var dry_rate: PackedInt64Array = sim.mods.get_rate("dry_loss").by_class
+	var neutral: bool = sim.light_neutral   # Licht neutral (F221)
 	var spent := 0
 	var dry_lost := 0
 	for i in sim.slime_cells:
 		var tc := tclass[i]
 		flags[i] &= ~SimState.FLAG_RETRACT
 		var cost := upkeep_rate[tc] * biomass[i] / UNIT
-		if state.light_of(i) == SimState.LIGHT_BRIGHT:
+		if state.light_of(i) == SimState.LIGHT_BRIGHT and not neutral:
 			cost += bright_rate[tc]
 		if energy[i] >= cost:
 			energy[i] -= cost

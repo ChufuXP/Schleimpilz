@@ -249,4 +249,5 @@ static func _pick_up_items(sim) -> void:
 		if state.item_kind[k] == "snack":
 			state.food[i] += state.item_value[k] * UNIT
 			sim.commands.event(state.tick, "Happen aufgenommen (%d N)" % state.item_value[k])
+			sim.intake = true   # Aufnahme von außen (F222)
 		state.item_value[k] = 0

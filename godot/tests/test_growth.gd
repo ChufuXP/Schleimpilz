@@ -123,4 +123,4 @@ func test_commands_are_reported() -> void:
 	if sim.commands.events.size() == 2:
 		check_eq(sim.commands.events[0]["tick"], 1, "nach Tick sortiert")
 		check(sim.commands.events[0]["text"].contains("unbekannter Befehl"), "unbekannter Befehl gemeldet")
-		check(sim.commands.events[1]["text"].contains("noch nicht umgesetzt (S11)"), "Fruchtung folgt in S11")
+		check_eq(sim.commands.events[1]["text"], "Befehl: vorbereiten", "Fruchtung vorbereiten ausgeführt (S11)")

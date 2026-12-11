@@ -100,10 +100,10 @@ func _initialize() -> void:
 				dist = _distances(state, targets[goal])
 	var f := FileAccess.open(args[3], FileAccess.WRITE)
 	f.store_string("\n".join(lines) + "\n")
-	print("Ziele erreicht: %s; Pilzfelder am Ende %d; Biomasse %.1f B" % [str(reached_at), sim.slime_cells.size(), SimState.total(state.biomass) / 10000.0])
+	print("Ziele erreicht: %s; Pilzfelder am Ende %d; Biomasse %.1f B; Phase %s; Sporen %d; Sterne %d" % [str(reached_at), sim.slime_cells.size(), SimState.total(state.biomass) / 10000.0, state.phase(), state.spores, state.stars])
 	for e in sim.commands.events:
 		var text: String = e["text"]
-		if text.contains("abgelehnt") or text.contains("Happen") or text.contains("nker") or text.contains("Tür") or text.contains("Schalter") or text.contains("Teil") or text.contains("Netz"):
+		if not text.begins_with("Befehl: lock") and not text.contains("verflogen") and not text.contains("Teil") and not text.contains("Netz zerrissen"):
 			print("  Tick %d: %s" % [e["tick"], text])
 	quit(0)
 
